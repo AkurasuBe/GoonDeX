@@ -2,12 +2,11 @@ import { icon } from '../utils/icons.js';
 import { escapeHtml } from '../utils/dom.js';
 
 /** Notifications discrètes en bas à droite, en remplacement des `alert()`.
- *  Palette stricte : accent indigo pour l'information / succès, rouge réservé
- *  aux erreurs (état fonctionnel, jamais décoratif). */
+ *  Thème 100 % crimson : seul le style de bordure/opacité distingue les états. */
 const VARIANTS = {
-  success: { icon: 'check', border: 'border-accent/40', accent: 'text-accent' },
-  error: { icon: 'alert', border: 'border-red-500/40', accent: 'text-red-400' },
-  info: { icon: 'info', border: 'border-line', accent: 'text-muted' },
+  success: { icon: 'check', border: 'border-accent/50', accent: 'text-accent' },
+  error: { icon: 'alert', border: 'border-accent/80', accent: 'text-accent-hover' },
+  info: { icon: 'info', border: 'border-line', accent: 'text-accent-hover' },
 };
 
 let container = null;

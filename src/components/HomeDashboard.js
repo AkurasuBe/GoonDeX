@@ -24,10 +24,10 @@ export function createHomeDashboard({ entities, getItems, onOpenItem }) {
   collectionsEl.innerHTML = entities
     .map(
       (entity) => `
-      <button type="button" data-page="${entity.key}-search" class="group relative overflow-hidden rounded-xl border border-line bg-surface p-5 text-left transition-all duration-300 hover:-translate-y-1 hover:border-accent/50 hover:shadow-lift">
+      <button type="button" data-page="${entity.key}-search" class="group relative overflow-hidden rounded-xl border border-line bg-surface p-5 text-left transition-all duration-300 hover:-translate-y-1 hover:border-accent/70 hover:bg-accent/5 hover:shadow-lift">
         <span class="absolute inset-0 bg-accent/5 opacity-0 transition-opacity duration-300 group-hover:opacity-100"></span>
         <span class="relative flex items-start justify-between gap-3">
-          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-elevated text-muted transition-colors duration-300 group-hover:border-accent/40 group-hover:text-accent">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-elevated text-muted transition-colors duration-300 group-hover:border-accent/70 group-hover:text-accent">
             ${icon(entity.icon, 'h-[18px] w-[18px]')}
           </span>
           <span data-count="${entity.key}" class="gx-chip-accent" title="Entrées enregistrées">
@@ -120,11 +120,11 @@ export function createHomeDashboard({ entities, getItems, onOpenItem }) {
     latestEl.innerHTML = latestItems
       .map(
         ({ entity, item }, i) => `
-        <button type="button" data-latest="${i}" class="group relative overflow-hidden rounded-xl border border-line bg-surface text-left transition-all duration-300 hover:-translate-y-1 hover:border-accent/50 hover:shadow-lift">
+        <button type="button" data-latest="${i}" class="group relative overflow-hidden rounded-xl border border-line bg-surface text-left transition-all duration-300 hover:-translate-y-1 hover:border-accent/70 hover:bg-accent/5 hover:shadow-lift">
           <div class="relative aspect-[5/7] overflow-hidden bg-night">
             <img src="${escapeHtml((item.images && item.images[0]) || entity.placeholderImage)}" alt="${escapeHtml(item.name)}" loading="lazy" class="h-full w-full object-cover opacity-90 transition-all duration-500 group-hover:scale-105 group-hover:opacity-100">
             <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface via-transparent to-transparent"></div>
-            <span class="absolute left-2 top-2 inline-flex items-center gap-1 rounded-md border border-line bg-black/75 px-1.5 py-1 text-[9px] font-medium uppercase tracking-wider text-fg backdrop-blur-sm">
+            <span class="absolute left-2 top-2 inline-flex items-center gap-1 rounded-md border border-line bg-[#070709]/80 px-1.5 py-1 text-[9px] font-medium uppercase tracking-wider text-fg backdrop-blur-sm">
               ${icon(entity.icon, 'h-3 w-3')}<span>${escapeHtml(entity.label)}</span>
             </span>
           </div>

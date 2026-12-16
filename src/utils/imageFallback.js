@@ -11,18 +11,18 @@
  * peint immédiatement, sans délai réseau.
  */
 
-/** Visuel de secours : surface #13151A, bordure #23262F, icône neutre barrée
- *  d'un trait indigo (accent unique du thème). */
+/** Visuel de secours : surface crimson chaude #120A0D, bordure crimson sombre,
+ *  icône barrée d'un trait crimson (accent unique du thème). */
 const FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" viewBox="0 0 400 500">
-  <rect width="400" height="500" fill="#13151A"/>
-  <rect x="12" y="12" width="376" height="476" rx="16" fill="none" stroke="#23262F" stroke-width="2" stroke-dasharray="9 7"/>
-  <g fill="none" stroke="#3C414C" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+  <rect width="400" height="500" fill="#120A0D"/>
+  <rect x="12" y="12" width="376" height="476" rx="16" fill="none" stroke="#E11D48" stroke-opacity="0.25" stroke-width="2" stroke-dasharray="9 7"/>
+  <g fill="none" stroke="#E11D48" stroke-opacity="0.45" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
     <rect x="128" y="180" width="144" height="112" rx="14"/>
     <circle cx="166" cy="212" r="11"/>
     <path d="M136 278l36-36a13 13 0 0 1 18 0l24 24 12-12a13 13 0 0 1 18 0l16 16"/>
   </g>
-  <path d="M140 320 268 172" stroke="#6366F1" stroke-width="8" stroke-linecap="round" opacity="0.85"/>
-  <text x="200" y="372" text-anchor="middle" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="15" letter-spacing="3" fill="#5B616E">VISUEL INDISPONIBLE</text>
+  <path d="M140 320 268 172" stroke="#E11D48" stroke-width="8" stroke-linecap="round" opacity="0.85"/>
+  <text x="200" y="372" text-anchor="middle" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="15" letter-spacing="3" fill="#F43F5E" fill-opacity="0.7">VISUEL INDISPONIBLE</text>
 </svg>`;
 
 export const FALLBACK_IMAGE = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(FALLBACK_SVG)}`;

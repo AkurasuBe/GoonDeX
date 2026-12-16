@@ -63,7 +63,7 @@
   body {
     font-family: 'Inter', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
-    background-color: #0b0c0e;
+    background-color: #070709;
   }
 
   ::-webkit-scrollbar {
@@ -71,15 +71,15 @@
     height: 10px;
   }
   ::-webkit-scrollbar-track {
-    background: #0b0c0e;
+    background: #070709;
   }
   ::-webkit-scrollbar-thumb {
-    background: #23262f;
-    border: 2px solid #0b0c0e;
+    background: rgba(225, 29, 72, 0.3);
+    border: 2px solid #070709;
     border-radius: 999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #313541;
+    background: rgba(244, 63, 94, 0.6);
   }
 }
 
@@ -109,13 +109,25 @@
     overflow: hidden;
     transition: opacity 200ms var(--gx-ease);
   }
+  /* Texte « goondex » à droite du logo : ne s'affiche que barre dépliée. */
+  .gx-sidebar-wordmark {
+    overflow: hidden;
+    white-space: nowrap;
+    max-width: 160px;
+    transition: opacity 200ms var(--gx-ease), max-width var(--gx-sidebar-dur) var(--gx-ease);
+  }
   @media (min-width: 1024px) {
     html[data-sidebar='collapsed'] .gx-hide-collapsed {
       opacity: 0;
       pointer-events: none;
     }
+    html[data-sidebar='collapsed'] .gx-sidebar-wordmark {
+      max-width: 0;
+      opacity: 0;
+    }
     html[data-sidebar='collapsed'] .gx-sidebar-head {
       justify-content: center;
+      gap: 0;
     }
   }
 
@@ -215,7 +227,7 @@
     @apply flex flex-col items-center gap-1.5 py-2.5 text-[9px] font-medium uppercase tracking-[0.14em] text-muted transition-colors duration-200;
   }
   .gx-tab-item.is-active {
-    @apply text-accent;
+    @apply rounded-md bg-accent/10 text-accent;
   }
 
   /* Formulaires */
@@ -223,7 +235,7 @@
     @apply mb-1.5 block text-[10px] font-medium uppercase tracking-[0.18em] text-muted;
   }
   .gx-input {
-    @apply w-full rounded-lg border border-line bg-night px-3 py-2.5 text-sm text-fg placeholder-muted/60 transition duration-200 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25;
+    @apply w-full rounded-lg border border-line bg-night px-3 py-2.5 text-sm text-fg placeholder-muted/60 transition duration-200 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40;
   }
 
   /* Boutons */
@@ -234,10 +246,10 @@
     @apply bg-accent text-white hover:bg-accent-hover hover:shadow-glow;
   }
   .gx-btn-ghost {
-    @apply border border-line bg-surface text-muted hover:border-accent/40 hover:text-fg;
+    @apply border border-line bg-surface text-muted hover:border-accent/70 hover:text-fg;
   }
   .gx-btn-danger {
-    @apply border border-line bg-surface text-muted hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-300;
+    @apply border border-line bg-surface text-muted hover:border-accent/70 hover:bg-accent/10 hover:text-accent-hover;
   }
 
   /* Puces & filtres */
@@ -248,7 +260,7 @@
     @apply inline-flex items-center gap-1.5 rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-[10px] font-medium tracking-wide text-accent-hover;
   }
   .gx-chip-toggle {
-    @apply inline-flex items-center gap-1.5 rounded-md border border-line bg-elevated px-2.5 py-1.5 text-[11px] font-medium text-muted transition-all duration-200 hover:border-accent/40 hover:text-fg;
+    @apply inline-flex items-center gap-1.5 rounded-md border border-line bg-elevated px-2.5 py-1.5 text-[11px] font-medium text-muted transition-all duration-200 hover:border-accent/70 hover:text-fg;
   }
   .gx-chip-toggle.is-active {
     @apply border-accent/60 bg-accent/15 text-fg;
@@ -263,7 +275,7 @@
     position: absolute;
     inset: 0;
     transform: translateX(-100%);
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.04), transparent);
+    background: linear-gradient(90deg, transparent, rgba(225, 29, 72, 0.12), transparent);
     animation: gx-shimmer 1.6s infinite;
   }
 

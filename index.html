@@ -14,14 +14,15 @@
 <body class="min-h-screen bg-night font-sans text-fg antialiased selection:bg-accent/30 selection:text-white">
 
     <!-- Voile du tiroir mobile -->
-    <div id="gx-drawer-overlay" class="fixed inset-0 z-30 hidden bg-black/60 backdrop-blur-sm lg:hidden"></div>
+    <div id="gx-drawer-overlay" class="fixed inset-0 z-30 hidden bg-[#070709]/70 backdrop-blur-sm lg:hidden"></div>
 
     <!-- ===================== COLONNE LATÉRALE COMPACTABLE ===================== -->
     <aside id="app-sidebar" class="gx-sidebar fixed inset-y-0 left-0 z-40 flex -translate-x-full flex-col border-r border-line bg-surface lg:translate-x-0">
-        <div class="gx-sidebar-head flex h-16 shrink-0 items-center px-4">
-            <button id="gx-sidebar-toggle" type="button" class="flex items-center justify-center rounded-lg p-1 transition-colors duration-200 hover:bg-elevated" aria-label="Déplier le panneau" title="Déplier le panneau">
+        <div class="gx-sidebar-head flex h-16 shrink-0 items-center gap-2.5 px-4">
+            <button id="gx-sidebar-toggle" type="button" class="flex shrink-0 items-center justify-center rounded-lg p-1 transition-colors duration-200 hover:bg-elevated" aria-label="Déplier le panneau" title="Déplier le panneau">
                 <img src="./favicon.png" alt="GOON-DEX" decoding="async" data-no-fallback class="h-9 w-auto max-w-full object-contain">
             </button>
+            <span class="gx-sidebar-wordmark text-lg font-semibold tracking-tight text-fg">Goon<span class="text-accent">DeX</span></span>
         </div>
 
         <div class="mx-4 h-px shrink-0 bg-line"></div>
@@ -60,9 +61,9 @@
     <div class="gx-shell flex min-h-screen flex-col">
 
         <!-- En-tête épuré + recherche globale -->
-        <header class="sticky top-0 z-30 border-b border-line bg-night/80 backdrop-blur-xl">
+        <header class="sticky top-0 z-30 border-b border-line bg-surface/85 backdrop-blur-xl">
             <div class="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
-                <button id="gx-drawer-open" type="button" class="flex h-9 w-9 items-center justify-center rounded-lg border border-line text-muted transition-colors duration-200 hover:border-accent/40 hover:text-fg lg:hidden" aria-label="Ouvrir le menu" data-icon="menu" data-icon-class="h-5 w-5"></button>
+                <button id="gx-drawer-open" type="button" class="flex h-9 w-9 items-center justify-center rounded-lg border border-line text-muted transition-colors duration-200 hover:border-accent/70 hover:text-fg lg:hidden" aria-label="Ouvrir le menu" data-icon="menu" data-icon-class="h-5 w-5"></button>
 
                 <img src="./logo.png" alt="GOON-DEX" decoding="async" data-no-fallback class="h-7 w-auto max-w-[130px] object-contain lg:hidden">
 
@@ -125,7 +126,7 @@
     </div>
 
     <!-- ===================== NAVIGATION (MOBILE) ===================== -->
-    <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-night/95 backdrop-blur-xl lg:hidden">
+    <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur-xl lg:hidden">
         <div class="grid grid-cols-5">
             <button type="button" data-page="home" data-nav="home" class="gx-tab-item">
                 <span data-icon="home" data-icon-class="h-[19px] w-[19px]"></span>
@@ -157,14 +158,14 @@
     <div id="gx-prefs-menu" role="menu" aria-label="Taille des aperçus" class="gx-menu fixed z-50 hidden w-44"></div>
 
     <!-- ===================== MODALE CONNEXION / INSCRIPTION ===================== -->
-    <div id="auth-modal" class="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4 opacity-0 backdrop-blur-xl transition-opacity duration-300">
+    <div id="auth-modal" class="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-[#070709]/85 p-4 opacity-0 backdrop-blur-xl transition-opacity duration-300">
         <div class="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 shadow-lift">
             <div class="flex items-start justify-between gap-4">
                 <div>
                     <h2 id="auth-title" class="text-lg font-semibold tracking-tight text-fg">Connexion</h2>
                     <p id="auth-subtitle" class="mt-1 text-xs text-muted">Entrez votre pseudo et votre mot de passe.</p>
                 </div>
-                <button id="auth-close" type="button" aria-label="Fermer" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line text-muted transition-colors duration-200 hover:border-accent/50 hover:text-fg">
+                <button id="auth-close" type="button" aria-label="Fermer" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line text-muted transition-colors duration-200 hover:border-accent/70 hover:text-fg">
                     <span data-icon="x" data-icon-class="h-4 w-4"></span>
                 </button>
             </div>
@@ -178,7 +179,7 @@
                     <label class="gx-label" for="auth-password">Mot de passe</label>
                     <input id="auth-password" type="password" autocomplete="current-password" required class="gx-input" placeholder="••••••••">
                 </div>
-                <p id="auth-error" class="hidden rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-[11px] leading-relaxed text-red-300"></p>
+                <p id="auth-error" class="hidden rounded-lg border border-accent/50 bg-accent/10 px-3 py-2 text-[11px] leading-relaxed text-accent-hover"></p>
                 <button id="auth-submit" type="submit" class="gx-btn gx-btn-primary w-full">Se connecter</button>
             </form>
 
@@ -187,22 +188,22 @@
     </div>
 
     <!-- ===================== LIGHTBOX ===================== -->
-    <div id="lightbox-modal" class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-4 opacity-0 backdrop-blur-xl transition-opacity duration-300">
+    <div id="lightbox-modal" class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-[#070709]/95 p-4 opacity-0 backdrop-blur-xl transition-opacity duration-300">
         <!-- Le wrapper épouse exactement la taille rendue de l'image : les flèches
              et le compteur restent donc collés au visuel (portrait, paysage, carré). -->
         <div id="lightbox-inner" class="relative inline-flex max-h-[85vh] max-w-full items-center justify-center">
             <img id="lightbox-img" src="" alt="Visuel agrandi" class="block h-auto max-h-[85vh] w-auto max-w-full scale-95 rounded-xl border border-line object-contain shadow-lift transition-transform duration-300">
 
-            <button id="lightbox-close" type="button" aria-label="Fermer" class="absolute -right-2 -top-2 flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-[#0B0C0E]/75 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/50 hover:text-fg">
+            <button id="lightbox-close" type="button" aria-label="Fermer" class="absolute -right-2 -top-2 flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-[#070709]/80 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/70 hover:text-fg">
                 <span data-icon="x" data-icon-class="h-4 w-4"></span>
             </button>
-            <button id="lightbox-prev" type="button" aria-label="Visuel précédent" class="absolute left-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg border border-line bg-[#0B0C0E]/75 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/50 hover:text-fg">
+            <button id="lightbox-prev" type="button" aria-label="Visuel précédent" class="absolute left-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg border border-line bg-[#070709]/80 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/70 hover:text-fg">
                 <span data-icon="chevronLeft" data-icon-class="h-5 w-5"></span>
             </button>
-            <button id="lightbox-next" type="button" aria-label="Visuel suivant" class="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg border border-line bg-[#0B0C0E]/75 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/50 hover:text-fg">
+            <button id="lightbox-next" type="button" aria-label="Visuel suivant" class="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg border border-line bg-[#070709]/80 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/70 hover:text-fg">
                 <span data-icon="chevronRight" data-icon-class="h-5 w-5"></span>
             </button>
-            <div id="lightbox-counter" class="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-md border border-line bg-[#0B0C0E]/75 px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-muted backdrop-blur-sm"></div>
+            <div id="lightbox-counter" class="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-md border border-line bg-[#070709]/80 px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-muted backdrop-blur-sm"></div>
         </div>
     </div>
 

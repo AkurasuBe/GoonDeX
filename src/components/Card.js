@@ -21,7 +21,7 @@ export function createCard(entity, item, index, onOpen) {
     visibleTags
       .map(
         (t) =>
-          `<span class="rounded-md border border-line bg-elevated px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-muted">${escapeHtml(formatTag(t))}</span>`
+          `<span class="rounded-md border border-line bg-accent/15 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-accent-hover">${escapeHtml(formatTag(t))}</span>`
       )
       .join('') + (extraTags > 0 ? `<span class="px-1 py-0.5 text-[9px] text-muted/70">+${extraTags}</span>` : '');
 
@@ -30,7 +30,7 @@ export function createCard(entity, item, index, onOpen) {
   const linkLabel = item.links && item.links.length > 0 ? escapeHtml(item.links[0].name) : 'Aucun lien';
 
   card.innerHTML = `
-    <div class="relative overflow-hidden rounded-xl border border-line bg-surface transition-all duration-300 group-hover:-translate-y-1 group-hover:border-accent/50 group-hover:shadow-lift">
+    <div class="relative overflow-hidden rounded-xl border border-line bg-surface transition-all duration-300 group-hover:-translate-y-1 group-hover:border-accent/70 group-hover:bg-accent/5 group-hover:shadow-lift">
       <div class="relative aspect-[5/7] overflow-hidden bg-night">
         <img
           src="${escapeHtml(cover)}"
@@ -42,7 +42,7 @@ export function createCard(entity, item, index, onOpen) {
 
         ${
           rating > 0
-            ? `<div class="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-md border border-line bg-black/75 px-1.5 py-1 backdrop-blur-sm">
+            ? `<div class="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-md border border-line bg-[#070709]/80 px-1.5 py-1 backdrop-blur-sm">
                  <span class="text-accent">${icon('star', 'h-3 w-3', { fill: 'currentColor', strokeWidth: 1 })}</span>
                  <span class="text-[10px] font-semibold text-fg">${rating}</span>
                </div>`
@@ -51,7 +51,7 @@ export function createCard(entity, item, index, onOpen) {
 
         ${
           item.images && item.images.length > 1
-            ? `<div class="absolute left-2.5 top-2.5 flex items-center gap-1 rounded-md border border-line bg-black/75 px-1.5 py-1 text-[10px] text-muted backdrop-blur-sm">
+            ? `<div class="absolute left-2.5 top-2.5 flex items-center gap-1 rounded-md border border-line bg-[#070709]/80 px-1.5 py-1 text-[10px] text-muted backdrop-blur-sm">
                  ${icon('images', 'h-3 w-3')}<span>${item.images.length}</span>
                </div>`
             : ''

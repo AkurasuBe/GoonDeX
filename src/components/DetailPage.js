@@ -45,14 +45,14 @@ export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
     const tagsHtml = normalizeTags(item.tags)
       .map(
         (t) =>
-          `<span class="rounded-md border border-line bg-elevated px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-muted">${escapeHtml(formatTag(t))}</span>`
+          `<span class="rounded-md border border-line bg-accent/15 px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-accent-hover">${escapeHtml(formatTag(t))}</span>`
       )
       .join(' ');
 
     const linksHtml = (item.links || [])
       .map(
         (l) => `
-        <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" class="flex items-center gap-2.5 rounded-lg border border-line bg-elevated px-3 py-2.5 text-xs text-muted transition-all duration-200 hover:border-accent/50 hover:text-fg">
+        <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" class="flex items-center gap-2.5 rounded-lg border border-line bg-elevated px-3 py-2.5 text-xs text-muted transition-all duration-200 hover:border-accent/70 hover:text-fg">
           <span class="shrink-0 text-muted/70">${icon(entity.linkIcon, 'h-3.5 w-3.5')}</span>
           <span class="truncate">${escapeHtml(l.name)}</span>
           <span class="ml-auto shrink-0 text-muted/60">${icon('externalLink', 'h-3.5 w-3.5')}</span>
@@ -118,13 +118,13 @@ export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
 
               ${
                 total > 1
-                  ? `<button type="button" data-prev aria-label="Visuel précédent" class="absolute left-2 top-1/2 -translate-y-1/2 rounded-lg border border-line bg-[#0B0C0E]/75 p-2 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/50 hover:text-fg">${icon('chevronLeft', 'h-4 w-4')}</button>
-                     <button type="button" data-next aria-label="Visuel suivant" class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg border border-line bg-[#0B0C0E]/75 p-2 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/50 hover:text-fg">${icon('chevronRight', 'h-4 w-4')}</button>
-                     <div class="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-md border border-line bg-[#0B0C0E]/75 px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-muted backdrop-blur-sm">${imageIndex + 1} / ${total}</div>`
+                  ? `<button type="button" data-prev aria-label="Visuel précédent" class="absolute left-2 top-1/2 -translate-y-1/2 rounded-lg border border-line bg-[#070709]/80 p-2 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/70 hover:text-fg">${icon('chevronLeft', 'h-4 w-4')}</button>
+                     <button type="button" data-next aria-label="Visuel suivant" class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg border border-line bg-[#070709]/80 p-2 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/70 hover:text-fg">${icon('chevronRight', 'h-4 w-4')}</button>
+                     <div class="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-md border border-line bg-[#070709]/80 px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-muted backdrop-blur-sm">${imageIndex + 1} / ${total}</div>`
                   : ''
               }
 
-              <div class="pointer-events-none absolute right-2 top-2 rounded-md border border-line bg-[#0B0C0E]/75 p-2 text-muted opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
+              <div class="pointer-events-none absolute right-2 top-2 rounded-md border border-line bg-[#070709]/80 p-2 text-muted opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
                 ${icon('zoomIn', 'h-4 w-4')}
               </div>
             </div>

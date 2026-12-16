@@ -98,7 +98,7 @@ function initAddMenu() {
   menu.innerHTML = ENTITIES.map(
     (entity) => `
       <button type="button" role="menuitem" data-page="${entity.key}-add" class="gx-menu-item group">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-elevated text-accent transition-colors duration-200 group-hover:border-accent/40" data-icon="${entity.icon}" data-icon-class="h-4 w-4"></span>
+        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-accent/10 text-accent transition-colors duration-200 group-hover:border-accent/70" data-icon="${entity.icon}" data-icon-class="h-4 w-4"></span>
         <span class="flex min-w-0 flex-col">
           <span class="truncate text-[13px] font-medium text-fg">${entity.label}</span>
           <span class="truncate text-[10px] uppercase tracking-[0.14em] text-muted">${entity.tagline}</span>
