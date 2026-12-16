@@ -38,6 +38,17 @@
     /* Durée + courbe partagées par la barre latérale et le décalage du contenu. */
     --gx-sidebar-dur: 300ms;
     --gx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    /* Largeur minimale d'une colonne d'aperçu (pilotée par les préférences). */
+    --gx-card-min: 200px;
+  }
+  html[data-card-size='sm'] {
+    --gx-card-min: 150px;
+  }
+  html[data-card-size='md'] {
+    --gx-card-min: 200px;
+  }
+  html[data-card-size='lg'] {
+    --gx-card-min: 260px;
   }
   /* L'état replié ne concerne que le bureau : sur mobile la barre est un
      tiroir, toujours en pleine largeur et avec ses libellés. */
@@ -161,7 +172,7 @@
     @apply bg-elevated text-fg;
   }
 
-  /* Menu déroulant flottant (regroupe les actions « Ajouter ») */
+  /* Menus déroulants flottants (regroupe les actions « Ajouter ») */
   .gx-menu {
     @apply rounded-xl border border-line bg-surface p-1.5 shadow-lift;
     transform-origin: top left;
@@ -169,6 +180,34 @@
   }
   .gx-menu-item {
     @apply flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-200 hover:bg-elevated;
+  }
+
+  /* Grille d'aperçus : le nombre de colonnes s'adapte automatiquement à la
+     taille de carte choisie dans les préférences (Petit / Moyen / Grand). */
+  .gx-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--gx-card-min), 1fr));
+    gap: 1rem;
+  }
+  /* Sur mobile, on conserve deux colonnes quelle que soit la préférence. */
+  @media (max-width: 639px) {
+    .gx-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Pied de la barre latérale : compte utilisateur + préférences. */
+  .gx-account-btn {
+    @apply flex w-full items-center gap-3 overflow-hidden rounded-lg px-3 py-2.5 text-[13px] font-medium text-muted transition-colors duration-200 hover:bg-elevated hover:text-fg;
+  }
+  @media (min-width: 1024px) {
+    /* En mode replié, les boutons du pied se recentrent sur l'icône. */
+    html[data-sidebar='collapsed'] .gx-account-btn {
+      justify-content: center;
+      gap: 0;
+      padding-left: 0;
+      padding-right: 0;
+    }
   }
 
   /* Entrées de la barre de navigation mobile */

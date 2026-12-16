@@ -51,6 +51,9 @@
                 <span class="shrink-0" data-icon="plus" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Ajouter</span>
             </button>
         </nav>
+
+        <!-- Pied de la barre latérale : compte utilisateur + préférences -->
+        <div id="gx-account" class="shrink-0 border-t border-line p-2"></div>
     </aside>
 
     <!-- ===================== ENVELOPPE PRINCIPALE ===================== -->
@@ -111,7 +114,7 @@
                             <span data-icon="sparkles" data-icon-class="h-4 w-4"></span><span>Découvrir au hasard</span>
                         </button>
                     </div>
-                    <div id="home-latest" class="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"></div>
+                    <div id="home-latest" class="mt-5 gx-grid"></div>
                 </div>
             </section>
 
@@ -149,6 +152,39 @@
 
     <!-- ===================== MENU « AJOUTER » (popover) ===================== -->
     <div id="gx-add-menu" role="menu" aria-label="Choisir le type de contenu à ajouter" class="gx-menu fixed z-50 hidden w-56"></div>
+
+    <!-- ===================== PRÉFÉRENCES (popover) ===================== -->
+    <div id="gx-prefs-menu" role="menu" aria-label="Taille des aperçus" class="gx-menu fixed z-50 hidden w-44"></div>
+
+    <!-- ===================== MODALE CONNEXION / INSCRIPTION ===================== -->
+    <div id="auth-modal" class="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4 opacity-0 backdrop-blur-xl transition-opacity duration-300">
+        <div class="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 shadow-lift">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <h2 id="auth-title" class="text-lg font-semibold tracking-tight text-fg">Connexion</h2>
+                    <p id="auth-subtitle" class="mt-1 text-xs text-muted">Entrez votre pseudo et votre mot de passe.</p>
+                </div>
+                <button id="auth-close" type="button" aria-label="Fermer" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line text-muted transition-colors duration-200 hover:border-accent/50 hover:text-fg">
+                    <span data-icon="x" data-icon-class="h-4 w-4"></span>
+                </button>
+            </div>
+
+            <form id="auth-form" class="mt-6 space-y-4">
+                <div>
+                    <label class="gx-label" for="auth-username">Pseudo</label>
+                    <input id="auth-username" type="text" autocomplete="username" required class="gx-input" placeholder="votre pseudo">
+                </div>
+                <div>
+                    <label class="gx-label" for="auth-password">Mot de passe</label>
+                    <input id="auth-password" type="password" autocomplete="current-password" required class="gx-input" placeholder="••••••••">
+                </div>
+                <p id="auth-error" class="hidden rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-[11px] leading-relaxed text-red-300"></p>
+                <button id="auth-submit" type="submit" class="gx-btn gx-btn-primary w-full">Se connecter</button>
+            </form>
+
+            <button id="auth-switch" type="button" class="mt-4 w-full text-center text-[11px] font-medium text-accent transition-colors duration-200 hover:text-accent-hover">Créer un compte</button>
+        </div>
+    </div>
 
     <!-- ===================== LIGHTBOX ===================== -->
     <div id="lightbox-modal" class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-4 opacity-0 backdrop-blur-xl transition-opacity duration-300">

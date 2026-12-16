@@ -3,10 +3,12 @@ import { ENTITIES, DELETE_PASSWORD } from './config/entities.js';
 import { entityService } from './services/supabaseClient.js';
 import { registerPage, switchPage } from './utils/router.js';
 import { hydrateIcons } from './utils/icons.js';
-import { normalizeTags } from './utils/dom.js';
+import { normalizeTags, escapeHtml } from './utils/dom.js';
 import { initImageFallback } from './utils/imageFallback.js';
+import { initAuth, onAuthChange, getUsername, signOut, syncCardSize } from './utils/auth.js';
 import { toast } from './components/Toast.js';
 import { initLightbox } from './components/Lightbox.js';
+import { initAuthModal } from './components/AuthModal.js';
 import { createSearchPage } from './components/SearchPage.js';
 import { createDetailPage } from './components/DetailPage.js';
 import { createEntityForm } from './components/EntityForm.js';
@@ -24,6 +26,16 @@ let dashboard = null;
 let activeLoads = 0;
 
 const SIDEBAR_KEY = 'goondex_sidebar';
+const CARD_SIZE_KEY = 'goondex_card_size';
+
+/** Tailles d'aperçus proposées dans les préférences. */
+const CARD_SIZES = [
+  { value: 'sm', label: 'Petit' },
+  { value: 'md', label: 'Moyen' },
+  { value: 'lg', label: 'Grand' },
+];
+
+let authModal = null;
 
 function ensureDarkTheme() {
   document.documentElement.classList.add('dark');
@@ -149,6 +161,151 @@ function initAddMenu() {
   window.addEventListener('scroll', hide, true);
 }
 
+/* --- COMPTE UTILISATEUR & PRÉFÉRENCES D'AFFICHAGE --- */
+/** Applique la taille d'aperçus aux grilles via <html data-card-size>. */
+function applyCardSize(size) {
+  const value = CARD_SIZES.some((s) => s.value === size) ? size : 'md';
+  document.documentElement.dataset.cardSize = value;
+  return value;
+}
+
+function initAccount() {
+  const accountEl = document.getElementById('gx-account');
+  const prefsMenu = document.getElementById('gx-prefs-menu');
+  if (!accountEl || !prefsMenu) return;
+
+  // Choix mémorisé localement : fonctionne même déconnecté.
+  let cardSize = applyCardSize(localStorage.getItem(CARD_SIZE_KEY) || 'md');
+
+  const prefsAnchor = () => accountEl.querySelector('#gx-pref-toggle');
+
+  function renderPrefs() {
+    prefsMenu.innerHTML = CARD_SIZES.map(
+      (s) => `
+      <button type="button" role="menuitemradio" data-size="${s.value}" aria-checked="${s.value === cardSize}" class="gx-menu-item">
+        <span class="flex-1 text-left text-[13px] text-fg">${s.label}</span>
+        <span class="${s.value === cardSize ? 'text-accent' : 'invisible'} shrink-0" data-icon="check" data-icon-class="h-4 w-4"></span>
+      </button>`
+    ).join('');
+    hydrateIcons(prefsMenu);
+  }
+
+  function showPrefs() {
+    const anchor = prefsAnchor();
+    if (!anchor) return;
+    renderPrefs();
+    prefsMenu.classList.remove('hidden');
+
+    const rect = anchor.getBoundingClientRect();
+    const w = prefsMenu.offsetWidth;
+    const h = prefsMenu.offsetHeight;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const mobile = vw < 1024;
+    let left = mobile ? (vw - w) / 2 : rect.right + 10;
+    let top = mobile ? (vh - h) / 2 : rect.bottom - h;
+    left = Math.min(Math.max(12, left), vw - w - 12);
+    top = Math.min(Math.max(12, top), vh - h - 12);
+    prefsMenu.style.left = `${left}px`;
+    prefsMenu.style.top = `${top}px`;
+    anchor.setAttribute('aria-expanded', 'true');
+  }
+
+  function hidePrefs() {
+    prefsMenu.classList.add('hidden');
+    const anchor = prefsAnchor();
+    if (anchor) anchor.setAttribute('aria-expanded', 'false');
+  }
+
+  function setCardSize(size) {
+    cardSize = applyCardSize(size);
+    localStorage.setItem(CARD_SIZE_KEY, cardSize);
+    syncCardSize(cardSize); // sans effet si déconnecté
+  }
+
+  function wireEvents() {
+    const openBtn = accountEl.querySelector('#gx-auth-open');
+    if (openBtn) openBtn.addEventListener('click', () => authModal && authModal.open('signin'));
+
+    const logoutBtn = accountEl.querySelector('#gx-auth-logout');
+    if (logoutBtn)
+      logoutBtn.addEventListener('click', async () => {
+        hidePrefs();
+        await signOut();
+        toast.info('Vous êtes déconnecté.');
+      });
+
+    const prefBtn = prefsAnchor();
+    if (prefBtn)
+      prefBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (prefsMenu.classList.contains('hidden')) showPrefs();
+        else hidePrefs();
+      });
+  }
+
+  function renderAccount(user, profile) {
+    if (user) {
+      const username = (profile && profile.username) || user.username || 'Utilisateur';
+      accountEl.innerHTML = `
+        <div class="gx-account-btn !cursor-default" title="${escapeHtml(username)}">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[11px] font-semibold text-accent-hover">${escapeHtml(
+            username.slice(0, 1).toUpperCase()
+          )}</span>
+          <span class="gx-hide-collapsed truncate">${escapeHtml(username)}</span>
+        </div>
+        <div class="mt-1 flex items-center gap-1">
+          <button id="gx-pref-toggle" type="button" class="gx-account-btn flex-1" title="Préférences" aria-haspopup="menu" aria-expanded="false">
+            <span class="shrink-0" data-icon="sliders" data-icon-class="h-[18px] w-[18px]"></span>
+            <span class="gx-hide-collapsed">Préférences</span>
+          </button>
+          <button id="gx-auth-logout" type="button" class="gx-account-btn !w-auto shrink-0" title="Déconnexion" aria-label="Déconnexion">
+            <span class="shrink-0" data-icon="logout" data-icon-class="h-[18px] w-[18px]"></span>
+          </button>
+        </div>`;
+    } else {
+      accountEl.innerHTML = `
+        <button id="gx-auth-open" type="button" class="gx-account-btn" title="Se connecter">
+          <span class="shrink-0" data-icon="user" data-icon-class="h-[18px] w-[18px]"></span>
+          <span class="gx-hide-collapsed">Connexion</span>
+        </button>`;
+    }
+    hydrateIcons(accountEl);
+    wireEvents();
+  }
+
+  prefsMenu.addEventListener('click', (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    const btn = target && target.closest('[data-size]');
+    if (!btn) return;
+    setCardSize(btn.dataset.size);
+    hidePrefs();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (prefsMenu.classList.contains('hidden')) return;
+    const target = e.target instanceof Element ? e.target : null;
+    const anchor = prefsAnchor();
+    if (target && (prefsMenu.contains(target) || (anchor && anchor.contains(target)))) return;
+    hidePrefs();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') hidePrefs();
+  });
+  window.addEventListener('resize', hidePrefs);
+  window.addEventListener('scroll', hidePrefs, true);
+
+  // Suit la connexion / déconnexion et adopte la préférence du profil.
+  onAuthChange((user, profile) => {
+    renderAccount(user, profile);
+    if (user && profile && profile.card_size) {
+      cardSize = applyCardSize(profile.card_size);
+      localStorage.setItem(CARD_SIZE_KEY, cardSize);
+    }
+    if (!user) hidePrefs();
+  });
+}
+
 /* --- NAVIGATION --- */
 /**
  * Délégation d'événements au niveau du document : les clics fonctionnent pour
@@ -209,9 +366,13 @@ async function loadEntity(entity) {
 }
 
 async function submitNew(entity, data) {
-  // Horodatage explicite : garantit un created_at exploitable par le tri des
-  // « Derniers ajouts », même si la table n'a pas de default now().
-  const payload = data.created_at ? data : { ...data, created_at: new Date().toISOString() };
+  // Horodatage + traçabilité du créateur : garantit un created_at exploitable
+  // par le tri des « Derniers ajouts » et un created_by renseigné (ou null).
+  const payload = {
+    ...data,
+    created_at: data.created_at || new Date().toISOString(),
+    created_by: getUsername() || null,
+  };
   const { error } = await entityService.create(entity.table, payload);
   if (error) {
     toast.error(`Ajout impossible : ${error.message}`);
@@ -327,6 +488,9 @@ function init() {
   initImageFallback();
   hydrateIcons();
   initLightbox();
+  authModal = initAuthModal();
+  initAccount();
+  initAuth();
   dashboard = createHomeDashboard({
     entities: ENTITIES,
     getItems: (key) => store[key] || [],

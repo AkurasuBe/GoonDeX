@@ -1,0 +1,157 @@
+/**
+ * Authentification par pseudo, sans email visible.
+ * Supabase Auth exige un email : on en dérive un email factice et déterministe
+ * (pseudo normalisé + domaine local). Aucun email réel n'est collecté ni affiché.
+ */
+import { supabase } from '../services/supabaseClient.js';
+
+const EMAIL_DOMAIN = '@goondex.local';
+const DEFAULT_CARD_SIZE = 'md';
+
+let currentUser = null; // { id, username }
+let currentProfile = null; // { id, username, card_size }
+let initPromise = null;
+const listeners = new Set();
+
+/** Pseudo -> email factice normalisé. */
+export function usernameToEmail(username) {
+  const slug = String(username || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9_-]/g, '');
+  return slug ? `${slug}${EMAIL_DOMAIN}` : '';
+}
+
+function usernameFromUser(user) {
+  const meta = (user && user.user_metadata) || {};
+  if (meta.username) return String(meta.username);
+  return String((user && user.email) || '').split('@')[0];
+}
+
+function emit() {
+  listeners.forEach((cb) => cb(currentUser, currentProfile));
+}
+
+/** S'abonne aux changements d'état ; le rappel est appelé immédiatement. */
+export function onAuthChange(cb) {
+  listeners.add(cb);
+  cb(currentUser, currentProfile);
+  return () => listeners.delete(cb);
+}
+
+export function getCurrentUser() {
+  return currentUser;
+}
+export function getProfile() {
+  return currentProfile;
+}
+/** Pseudo de l'utilisateur connecté ('' si anonyme). */
+export function getUsername() {
+  return (currentProfile && currentProfile.username) || (currentUser && currentUser.username) || '';
+}
+export function getCardSize() {
+  return (currentProfile && currentProfile.card_size) || DEFAULT_CARD_SIZE;
+}
+
+async function loadProfile(userId, fallbackUsername) {
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+  if (error || !data) {
+    return { id: userId, username: fallbackUsername, card_size: DEFAULT_CARD_SIZE };
+  }
+  return {
+    id: data.id,
+    username: data.username || fallbackUsername,
+    card_size: data.card_size || DEFAULT_CARD_SIZE,
+  };
+}
+
+/** Initialise la session au démarrage (idempotent). */
+export function initAuth() {
+  if (initPromise) return initPromise;
+
+  initPromise = (async () => {
+    try {
+      const { data } = await supabase.auth.getSession();
+      const session = data && data.session;
+      if (session && session.user) {
+        currentUser = { id: session.user.id, username: usernameFromUser(session.user) };
+        currentProfile = await loadProfile(currentUser.id, currentUser.username);
+        emit();
+      }
+    } catch (e) {
+      // Session illisible : le site reste consultable en lecture publique.
+    }
+
+    supabase.auth.onAuthStateChange((_event, session) => {
+      if (session && session.user) {
+        currentUser = { id: session.user.id, username: usernameFromUser(session.user) };
+        emit();
+        // Profil chargé hors du verrou d'auth (différé) pour éviter tout blocage.
+        setTimeout(async () => {
+          currentProfile = await loadProfile(session.user.id, usernameFromUser(session.user));
+          emit();
+        }, 0);
+      } else {
+        currentUser = null;
+        currentProfile = null;
+        emit();
+      }
+    });
+  })();
+
+  return initPromise;
+}
+
+export async function signUp(username, password) {
+  const clean = String(username || '').trim();
+  const email = usernameToEmail(clean);
+  if (!email) throw new Error('Choisissez un pseudo (lettres, chiffres, - et _).');
+
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { username: clean } },
+  });
+  if (error) throw error;
+
+  const user = data && data.user;
+  // Supabase renvoie un utilisateur « fantôme » (identities vide) si le pseudo
+  // est déjà pris : on le transforme en message clair.
+  if (user && Array.isArray(user.identities) && user.identities.length === 0) {
+    throw new Error('Ce pseudo est déjà utilisé.');
+  }
+  if (!user) throw new Error('Inscription impossible pour le moment.');
+  if (!data.session) {
+    throw new Error(
+      'Confirmation par email activée : désactivez-la dans Supabase (Authentication → Providers → Email) pour une connexion par pseudo.'
+    );
+  }
+
+  // Ligne correspondante dans `profiles` (pseudo + préférence de taille).
+  const { error: profileError } = await supabase
+    .from('profiles')
+    .insert([{ id: user.id, username: clean, card_size: DEFAULT_CARD_SIZE }]);
+  if (profileError) {
+    // Le compte Auth existe : on n'empêche pas la connexion pour autant.
+    console.warn('Profil non créé :', profileError.message);
+  }
+}
+
+export async function signIn(username, password) {
+  const email = usernameToEmail(username);
+  if (!email) throw new Error('Pseudo inconnu.');
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+}
+
+export async function signOut() {
+  await supabase.auth.signOut();
+}
+
+/** Synchronise la taille des aperçus dans `profiles` (si connecté). */
+export async function syncCardSize(size) {
+  if (currentProfile) currentProfile = { ...currentProfile, card_size: size };
+  if (!currentUser) return;
+  const { error } = await supabase.from('profiles').update({ card_size: size }).eq('id', currentUser.id);
+  if (error) console.warn('Préférence non synchronisée :', error.message);
+}

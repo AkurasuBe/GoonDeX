@@ -37,7 +37,7 @@ export function createSearchPage({ entity, getItems, getAllTags, onOpenDetail, o
       </div>
     </div>
 
-    <div id="${entity.key}-search-results-container" class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"></div>
+    <div id="${entity.key}-search-results-container" class="gx-grid"></div>
   `;
 
   const input = section.querySelector(`#${entity.key}-search-input`);

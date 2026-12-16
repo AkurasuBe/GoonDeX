@@ -95,6 +95,12 @@ export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
               </div>
               <span class="h-4 w-px bg-line"></span>
               <span class="gx-chip">${icon('images', 'h-3 w-3')} ${total} visuel${total > 1 ? 's' : ''}</span>
+              ${
+                item.created_by
+                  ? `<span class="h-4 w-px bg-line"></span>
+                     <span class="text-[10px] uppercase tracking-[0.2em] text-muted">Ajouté par ${escapeHtml(item.created_by)}</span>`
+                  : ''
+              }
             </div>
 
             ${tagsHtml ? `<div class="mt-5 flex flex-wrap gap-1.5">${tagsHtml}</div>` : ''}
