@@ -77,6 +77,78 @@ function initSidebar() {
   });
 }
 
+/* --- MENU « AJOUTER » : un seul bouton, puis choix du type de contenu --- */
+function initAddMenu() {
+  const toggle = document.getElementById('gx-add-menu-toggle');
+  const menu = document.getElementById('gx-add-menu');
+  if (!toggle || !menu) return;
+
+  menu.innerHTML = ENTITIES.map(
+    (entity) => `
+      <button type="button" role="menuitem" data-page="${entity.key}-add" class="gx-menu-item group">
+        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-elevated text-accent transition-colors duration-200 group-hover:border-accent/40" data-icon="${entity.icon}" data-icon-class="h-4 w-4"></span>
+        <span class="flex min-w-0 flex-col">
+          <span class="truncate text-[13px] font-medium text-fg">${entity.label}</span>
+          <span class="truncate text-[10px] uppercase tracking-[0.14em] text-muted">${entity.tagline}</span>
+        </span>
+      </button>`
+  ).join('');
+  hydrateIcons(menu);
+
+  /** Ancre le menu au bouton (bureau) ou le centre dans la fenêtre (mobile). */
+  function position() {
+    const rect = toggle.getBoundingClientRect();
+    const w = menu.offsetWidth;
+    const h = menu.offsetHeight;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const mobile = vw < 1024;
+
+    let left = mobile ? (vw - w) / 2 : rect.right + 10;
+    let top = mobile ? (vh - h) / 2 : rect.top;
+    left = Math.min(Math.max(12, left), vw - w - 12);
+    top = Math.min(Math.max(12, top), vh - h - 12);
+
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+  }
+
+  function show() {
+    menu.classList.remove('hidden');
+    position();
+    toggle.setAttribute('aria-expanded', 'true');
+  }
+  function hide() {
+    menu.classList.add('hidden');
+    toggle.setAttribute('aria-expanded', 'false');
+  }
+
+  toggle.addEventListener('click', () => {
+    if (menu.classList.contains('hidden')) show();
+    else hide();
+  });
+
+  // Un choix referme le menu ; la navigation reste gérée par wireNavigation().
+  menu.addEventListener('click', (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    if (target && target.closest('[data-page]')) hide();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (menu.classList.contains('hidden')) return;
+    const target = e.target instanceof Element ? e.target : null;
+    if (target && (menu.contains(target) || toggle.contains(target))) return;
+    hide();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') hide();
+  });
+
+  window.addEventListener('resize', hide);
+  window.addEventListener('scroll', hide, true);
+}
+
 /* --- NAVIGATION --- */
 /**
  * Délégation d'événements au niveau du document : les clics fonctionnent pour
@@ -258,6 +330,7 @@ function init() {
     onOpenItem: openEntityItem,
   });
   wireNavigation();
+  initAddMenu();
   ENTITIES.forEach(buildEntity);
   initGlobalSearch();
   ENTITIES.forEach(loadEntity);

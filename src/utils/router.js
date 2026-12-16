@@ -15,6 +15,8 @@ function navTarget(pageId) {
   const match = pageId.match(/^([a-z]+)-(search|add|detail|edit)$/);
   if (!match) return null;
   const [, key, kind] = match;
+  // Toutes les pages d'ajout partagent la même entrée « Ajouter ».
+  if (kind === 'add') return 'add';
   return kind === 'detail' || kind === 'edit' ? `${key}-search` : pageId;
 }
 

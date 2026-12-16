@@ -47,17 +47,8 @@
             </button>
 
             <p class="gx-nav-label gx-hide-collapsed mt-5">Nouvelles entrées</p>
-            <button type="button" data-page="artists-add" data-nav="artists-add" class="gx-nav-item" title="Ajouter un artiste">
-                <span class="shrink-0" data-icon="plus" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Ajouter un artiste</span>
-            </button>
-            <button type="button" data-page="manhwas-add" data-nav="manhwas-add" class="gx-nav-item" title="Ajouter un manhwa">
-                <span class="shrink-0" data-icon="plus" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Ajouter un manhwa</span>
-            </button>
-            <button type="button" data-page="doujinshis-add" data-nav="doujinshis-add" class="gx-nav-item" title="Ajouter un doujinshi">
-                <span class="shrink-0" data-icon="plus" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Ajouter un doujinshi</span>
-            </button>
-            <button type="button" data-page="cosplayeuses-add" data-nav="cosplayeuses-add" class="gx-nav-item" title="Ajouter une cosplayeuse">
-                <span class="shrink-0" data-icon="plus" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Ajouter une cosplayeuse</span>
+            <button id="gx-add-menu-toggle" type="button" data-nav="add" class="gx-nav-item" title="Ajouter un contenu" aria-haspopup="menu" aria-expanded="false">
+                <span class="shrink-0" data-icon="plus" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Ajouter</span>
             </button>
         </nav>
     </aside>
@@ -155,6 +146,9 @@
             </button>
         </div>
     </nav>
+
+    <!-- ===================== MENU « AJOUTER » (popover) ===================== -->
+    <div id="gx-add-menu" role="menu" aria-label="Choisir le type de contenu à ajouter" class="gx-menu fixed z-50 hidden w-56"></div>
 
     <!-- ===================== LIGHTBOX ===================== -->
     <div id="lightbox-modal" class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-4 opacity-0 backdrop-blur-xl transition-opacity duration-300">

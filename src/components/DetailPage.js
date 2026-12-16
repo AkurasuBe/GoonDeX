@@ -104,8 +104,8 @@ export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
 
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div class="space-y-4">
-          <div class="group relative overflow-hidden rounded-2xl border border-line bg-night">
-            <img data-zoom src="${escapeHtml(currentImg)}" alt="${escapeHtml(item.name)}" class="mx-auto max-h-[68vh] w-full cursor-zoom-in object-contain transition-transform duration-500 group-hover:scale-[1.01]">
+          <div class="group relative flex min-h-[60vh] items-center justify-center overflow-hidden rounded-2xl border border-line bg-surface p-2 sm:p-3">
+            <img data-zoom src="${escapeHtml(currentImg)}" alt="${escapeHtml(item.name)}" class="mx-auto block max-h-[80vh] w-auto max-w-full cursor-zoom-in rounded-xl object-contain transition-transform duration-500 group-hover:scale-[1.01]">
 
             ${
               total > 1

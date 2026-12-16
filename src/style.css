@@ -19,12 +19,34 @@
   }
 }
 
+@keyframes gx-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @layer base {
   :root {
     --gx-sidebar-w: 260px;
+    /* Retrait gauche des items de navigation (aligné sur px-3 en mode déplié). */
+    --gx-nav-pl: 12px;
+    /* Durée + courbe partagées par la barre latérale et le décalage du contenu. */
+    --gx-sidebar-dur: 300ms;
+    --gx-ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  html[data-sidebar='collapsed'] {
-    --gx-sidebar-w: 76px;
+  /* L'état replié ne concerne que le bureau : sur mobile la barre est un
+     tiroir, toujours en pleine largeur et avec ses libellés. */
+  @media (min-width: 1024px) {
+    html[data-sidebar='collapsed'] {
+      --gx-sidebar-w: 76px;
+      /* Centre l'icône (18px) dans la barre : ((76 - 18) / 2) - 12 (padding du <nav>). */
+      --gx-nav-pl: calc((var(--gx-sidebar-w) - 18px) / 2 - 12px);
+    }
   }
 
   body {
@@ -58,24 +80,32 @@
      --------------------------------------------------------------------- */
   .gx-sidebar {
     width: var(--gx-sidebar-w);
-    transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1), transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+    transition: width var(--gx-sidebar-dur) var(--gx-ease), transform var(--gx-sidebar-dur) var(--gx-ease);
   }
   @media (min-width: 1024px) {
     .gx-shell {
       padding-left: var(--gx-sidebar-w);
-      transition: padding-left 300ms cubic-bezier(0.22, 1, 0.36, 1);
+      /* Même durée et même courbe que la barre : le contenu et la barre
+         bougent exactement de concert, sans décalage perçu. */
+      transition: padding-left var(--gx-sidebar-dur) var(--gx-ease);
     }
   }
 
-  /* État replié : libellés masqués, icônes centrées */
-  html[data-sidebar='collapsed'] .gx-hide-collapsed {
-    display: none;
+  /* Libellés : fondu d'opacité au repli (clippés, jamais de saut de texte). */
+  .gx-hide-collapsed {
+    white-space: nowrap;
+    overflow: hidden;
+    transition: opacity 200ms var(--gx-ease);
   }
-  html[data-sidebar='collapsed'] .gx-nav-item {
-    justify-content: center;
-  }
-  html[data-sidebar='collapsed'] .gx-sidebar-head {
-    justify-content: center;
+  @media (min-width: 1024px) {
+    html[data-sidebar='collapsed'] .gx-hide-collapsed {
+      opacity: 0;
+      pointer-events: none;
+    }
+    html[data-sidebar='collapsed'] .gx-sidebar-head {
+      justify-content: center;
+    }
   }
 
   /* Panneau de base */
@@ -95,9 +125,29 @@
   /* Navigation latérale (bureau) */
   .gx-nav-label {
     @apply px-3 pb-2 pt-1 text-[10px] font-medium uppercase tracking-[0.2em] text-muted/70;
+    max-height: 40px;
+    overflow: hidden;
+    white-space: nowrap;
+    /* Se replie en hauteur pour ne pas laisser de trous entre les groupes. */
+    transition: opacity 200ms var(--gx-ease), max-height var(--gx-sidebar-dur) var(--gx-ease),
+      padding var(--gx-sidebar-dur) var(--gx-ease), margin var(--gx-sidebar-dur) var(--gx-ease);
+  }
+  @media (min-width: 1024px) {
+    html[data-sidebar='collapsed'] .gx-nav-label {
+      max-height: 0;
+      margin-top: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      opacity: 0;
+    }
   }
   .gx-nav-item {
-    @apply relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium text-muted transition-colors duration-200 hover:bg-elevated hover:text-fg;
+    @apply relative flex w-full items-center gap-3 overflow-hidden rounded-lg py-2.5 pr-3 text-[13px] font-medium text-muted hover:bg-elevated hover:text-fg;
+    /* Le retrait gauche suit la largeur de la barre : l'icône reste centrée
+       en mode replié et parfaitement alignée en mode déplié, sans saut. */
+    padding-left: var(--gx-nav-pl);
+    transition: padding-left var(--gx-sidebar-dur) var(--gx-ease), background-color 200ms var(--gx-ease),
+      color 200ms var(--gx-ease);
   }
   .gx-nav-item.is-active {
     @apply bg-accent/10 text-fg;
@@ -105,6 +155,20 @@
   .gx-nav-item.is-active::before {
     content: '';
     @apply absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-accent;
+  }
+  /* Bouton « Ajouter » lorsque son menu est ouvert */
+  .gx-nav-item[aria-expanded='true'] {
+    @apply bg-elevated text-fg;
+  }
+
+  /* Menu déroulant flottant (regroupe les actions « Ajouter ») */
+  .gx-menu {
+    @apply rounded-xl border border-line bg-surface p-1.5 shadow-lift;
+    transform-origin: top left;
+    animation: gx-menu-in 160ms var(--gx-ease);
+  }
+  .gx-menu-item {
+    @apply flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-200 hover:bg-elevated;
   }
 
   /* Entrées de la barre de navigation mobile */
@@ -167,5 +231,25 @@
   /* Apparition douce (pages, grilles filtrées) */
   .gx-fade {
     animation: gx-rise 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* Accessibilité : neutralise les transitions/animations si l'utilisateur le demande.
+   Hors @layer → priorité maximale sur les règles composants. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --gx-sidebar-dur: 0.01ms;
+  }
+  .gx-sidebar,
+  .gx-shell,
+  .gx-nav-item,
+  .gx-nav-label,
+  .gx-hide-collapsed {
+    transition-duration: 0.01ms !important;
+  }
+  .gx-fade,
+  .gx-menu,
+  .gx-skeleton::after {
+    animation: none;
   }
 }
