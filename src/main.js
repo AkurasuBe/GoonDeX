@@ -11,6 +11,7 @@ import { createSearchPage } from './components/SearchPage.js';
 import { createDetailPage } from './components/DetailPage.js';
 import { createEntityForm } from './components/EntityForm.js';
 import { createHomeDashboard } from './components/HomeDashboard.js';
+import { createGlobalSearch } from './components/GlobalSearch.js';
 
 /** État applicatif : une entrée par catégorie. */
 const store = {};
@@ -19,9 +20,61 @@ const searchPages = {};
 const detailPages = {};
 let dashboard = null;
 
+/** Nombre de requêtes Supabase en cours (pilote les squelettes de l'accueil). */
+let activeLoads = 0;
+
+const SIDEBAR_KEY = 'goondex_sidebar';
+
 function ensureDarkTheme() {
   document.documentElement.classList.add('dark');
   localStorage.setItem('goondex_theme', 'dark');
+}
+
+/* --- COLONNE LATÉRALE COMPACTABLE (style Gemini) --- */
+function initSidebar() {
+  const root = document.documentElement;
+  const sidebar = document.getElementById('app-sidebar');
+  const toggle = document.getElementById('gx-sidebar-toggle');
+  const drawerOpen = document.getElementById('gx-drawer-open');
+  const overlay = document.getElementById('gx-drawer-overlay');
+
+  // Repliée par défaut ; l'état est ensuite mémorisé à chaque basculement.
+  root.dataset.sidebar = localStorage.getItem(SIDEBAR_KEY) === 'expanded' ? 'expanded' : 'collapsed';
+
+  function syncToggleLabel() {
+    if (!toggle) return;
+    const isCollapsed = root.dataset.sidebar === 'collapsed';
+    const label = isCollapsed ? 'Déplier le panneau' : 'Replier le panneau';
+    toggle.setAttribute('title', label);
+    toggle.setAttribute('aria-label', label);
+  }
+
+  function setCollapsed(collapsed) {
+    root.dataset.sidebar = collapsed ? 'collapsed' : 'expanded';
+    localStorage.setItem(SIDEBAR_KEY, collapsed ? 'collapsed' : 'expanded');
+    syncToggleLabel();
+  }
+
+  syncToggleLabel();
+  if (toggle) toggle.addEventListener('click', () => setCollapsed(root.dataset.sidebar !== 'collapsed'));
+
+  // Tiroir repliable sur mobile.
+  const openDrawer = () => {
+    if (sidebar) sidebar.classList.remove('-translate-x-full');
+    if (overlay) overlay.classList.remove('hidden');
+  };
+  const closeDrawer = () => {
+    if (sidebar) sidebar.classList.add('-translate-x-full');
+    if (overlay) overlay.classList.add('hidden');
+  };
+  if (drawerOpen) drawerOpen.addEventListener('click', openDrawer);
+  if (overlay) overlay.addEventListener('click', closeDrawer);
+
+  // Referme le tiroir après une navigation (mobile uniquement).
+  document.addEventListener('click', (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    if (target && target.closest('[data-page]') && window.innerWidth < 1024) closeDrawer();
+  });
 }
 
 /* --- NAVIGATION --- */
@@ -59,20 +112,28 @@ async function loadEntity(entity) {
   const page = searchPages[entity.key];
   if (page) page.setLoading(true);
 
+  activeLoads += 1;
+  if (dashboard) dashboard.setLoading(true);
+
   const { data, error } = await entityService.list(entity.table);
+
+  activeLoads = Math.max(0, activeLoads - 1);
 
   if (error) {
     toast.error(`Chargement impossible · ${entity.label} : ${error.message}`);
-    if (page) page.setLoading(false);
-    return;
+  } else {
+    store[entity.key] = (data || []).map((item) => ({
+      ...item,
+      tags: normalizeTags(item.tags),
+    }));
   }
 
-  store[entity.key] = (data || []).map((item) => ({
-    ...item,
-    tags: normalizeTags(item.tags),
-  }));
   if (page) page.setLoading(false);
-  if (dashboard) dashboard.refresh();
+  if (dashboard) {
+    // Les squelettes disparaissent dès que toutes les catégories ont répondu.
+    dashboard.setLoading(activeLoads > 0);
+    dashboard.refresh();
+  }
 }
 
 async function submitNew(entity, data) {
@@ -164,8 +225,30 @@ function buildEntity(entity) {
   registerPage(`${entity.key}-add`, () => addForm.reset());
 }
 
+/** Recherche globale : header (toutes pages) + accueil. */
+function initGlobalSearch() {
+  const options = {
+    entities: ENTITIES,
+    getItems: (key) => store[key] || [],
+    onOpenItem: openEntityItem,
+  };
+
+  createGlobalSearch({
+    ...options,
+    input: document.getElementById('global-search-input'),
+    resultsEl: document.getElementById('global-search-results'),
+  });
+
+  createGlobalSearch({
+    ...options,
+    input: document.getElementById('home-search-input'),
+    resultsEl: document.getElementById('home-search-results'),
+  });
+}
+
 function init() {
   ensureDarkTheme();
+  initSidebar();
   initImageFallback();
   hydrateIcons();
   initLightbox();
@@ -176,6 +259,7 @@ function init() {
   });
   wireNavigation();
   ENTITIES.forEach(buildEntity);
+  initGlobalSearch();
   ENTITIES.forEach(loadEntity);
   switchPage('home');
 }

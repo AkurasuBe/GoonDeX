@@ -24,7 +24,10 @@ export function switchPage(pageId) {
   const target = document.getElementById(`page-${pageId}`);
   if (target) {
     target.classList.remove('hidden');
-    target.classList.add('animate-[gx-rise_.35s_ease-out]');
+    // Rejoue l'animation d'apparition à chaque changement de page.
+    target.classList.remove('gx-fade');
+    void target.offsetWidth;
+    target.classList.add('gx-fade');
   }
 
   const active = navTarget(pageId);

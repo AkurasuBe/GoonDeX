@@ -5,24 +5,34 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        display: ['Cinzel', 'Georgia', 'serif'],
+        sans: ['Inter', '"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['Inter', '"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       colors: {
-        /* Fond noir mat */
-        night: '#0a0a0c',
-        /* Surfaces charbon */
-        charcoal: '#121215',
-        graphite: '#17171b',
-        /* Bordures fines */
-        hairline: '#27272a',
-        /* Accents rouge carmin profond */
-        carmine: '#9f1239',
-        ruby: '#e11d48',
+        /* Fond principal (noir / anthracite profond) */
+        night: '#0B0C0E',
+        /* Surfaces : cartes & panneaux */
+        surface: '#13151A',
+        /* Surfaces élevées (survol, champs, puces) */
+        elevated: '#181B22',
+        /* Bordures fines et discrètes */
+        line: '#23262F',
+        /* Accent unique : indigo moderne */
+        accent: {
+          DEFAULT: '#6366F1',
+          hover: '#818CF8',
+        },
+        /* Textes : titres (blanc cassé) et secondaires (gris neutre) */
+        fg: '#F3F4F6',
+        muted: '#9CA3AF',
       },
       boxShadow: {
-        grimoire: '0 20px 50px -24px rgba(0, 0, 0, 0.95)',
-        glow: '0 0 0 1px rgba(159, 18, 57, 0.35), 0 14px 34px -14px rgba(225, 29, 72, 0.35)',
+        soft: '0 1px 2px rgba(0, 0, 0, 0.4)',
+        lift: '0 16px 40px -20px rgba(0, 0, 0, 0.95)',
+        glow: '0 0 0 1px rgba(99, 102, 241, 0.35), 0 18px 44px -20px rgba(99, 102, 241, 0.5)',
+      },
+      transitionTimingFunction: {
+        smooth: 'cubic-bezier(0.22, 1, 0.36, 1)',
       },
     },
   },

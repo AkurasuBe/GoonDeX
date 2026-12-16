@@ -11,17 +11,18 @@
  * peint immédiatement, sans délai réseau.
  */
 
-/** Visuel de secours : fond #121215, bordure #27272a, icône barrée gris/carmin. */
+/** Visuel de secours : surface #13151A, bordure #23262F, icône neutre barrée
+ *  d'un trait indigo (accent unique du thème). */
 const FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" viewBox="0 0 400 500">
-  <rect width="400" height="500" fill="#121215"/>
-  <rect x="12" y="12" width="376" height="476" rx="16" fill="none" stroke="#27272a" stroke-width="2" stroke-dasharray="9 7"/>
-  <g fill="none" stroke="#3f3f46" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+  <rect width="400" height="500" fill="#13151A"/>
+  <rect x="12" y="12" width="376" height="476" rx="16" fill="none" stroke="#23262F" stroke-width="2" stroke-dasharray="9 7"/>
+  <g fill="none" stroke="#3C414C" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
     <rect x="128" y="180" width="144" height="112" rx="14"/>
     <circle cx="166" cy="212" r="11"/>
     <path d="M136 278l36-36a13 13 0 0 1 18 0l24 24 12-12a13 13 0 0 1 18 0l16 16"/>
   </g>
-  <path d="M140 320 268 172" stroke="#9f1239" stroke-width="8" stroke-linecap="round" opacity="0.9"/>
-  <text x="200" y="372" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="16" letter-spacing="3" fill="#52525b">VISUEL INDISPONIBLE</text>
+  <path d="M140 320 268 172" stroke="#6366F1" stroke-width="8" stroke-linecap="round" opacity="0.85"/>
+  <text x="200" y="372" text-anchor="middle" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="15" letter-spacing="3" fill="#5B616E">VISUEL INDISPONIBLE</text>
 </svg>`;
 
 export const FALLBACK_IMAGE = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(FALLBACK_SVG)}`;
@@ -61,7 +62,7 @@ function paintFallbackBackground(img) {
  * Le marqueur `data-fallback-applied` évite de retraiter un même élément.
  */
 export function applyFallback(img) {
-  if (!img || img.dataset.fallbackApplied === '1') return;
+  if (isExcluded(img) || img.dataset.fallbackApplied === '1') return;
   img.dataset.fallbackApplied = '1';
 
   if (img.dataset.fallbackTimer) {
@@ -75,6 +76,15 @@ export function applyFallback(img) {
 
   paintFallbackBackground(img);
   img.src = FALLBACK_IMAGE;
+}
+
+/**
+ * Les images marquées `data-no-fallback` (logos, marques) sont totalement
+ * exclues du système de secours : aucun visuel « indisponible » ne doit
+ * s'y superposer, ni en fond ni en remplacement.
+ */
+function isExcluded(img) {
+  return !!img && img.hasAttribute('data-no-fallback');
 }
 
 /** Ré-autorise le secours après l'affectation d'une nouvelle source.
@@ -116,7 +126,7 @@ function armWatchdog(img) {
  * vraie image s'affiche ensuite par-dessus lorsqu'elle est chargée.
  */
 export function watchImage(img) {
-  if (!img || img.dataset.fallbackWatched === '1') return img;
+  if (isExcluded(img) || img.dataset.fallbackWatched === '1') return img;
   img.dataset.fallbackWatched = '1';
 
   // Fond de base : visible tant que la vraie image n'est pas chargée.
@@ -165,6 +175,7 @@ export function initImageFallback() {
   );
 
   document.querySelectorAll('img').forEach((img) => {
+    if (isExcluded(img)) return;
     paintFallbackBackground(img);
     const source = img.getAttribute('src');
     if (source && !img.complete) armWatchdog(img);

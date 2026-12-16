@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" class="dark">
+<html lang="fr" class="dark" data-sidebar="collapsed">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,134 +8,116 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/AkurasuBe/GoonDeX/main/GoonDex_icone_separee.png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="./logo.png">
 </head>
-<body class="min-h-screen bg-night text-zinc-200 selection:bg-carmine selection:text-white">
+<body class="min-h-screen bg-night font-sans text-fg antialiased selection:bg-accent/30 selection:text-white">
 
-    <!-- ===================== BARRE LATÉRALE (DESKTOP) ===================== -->
-    <aside class="fixed inset-y-0 left-0 z-40 hidden w-[268px] flex-col border-r border-hairline bg-night lg:flex">
-        <div class="flex items-center gap-3.5 px-6 pb-6 pt-7">
-            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-carmine/40 bg-carmine/10 text-amber-400" data-icon="crown" data-icon-class="h-[18px] w-[18px]"></span>
-            <span class="min-w-0">
-                <span class="block font-display text-sm leading-none tracking-[0.3em] text-zinc-50">GOON-DEX</span>
-                <span class="mt-1.5 block text-[9px] uppercase tracking-[0.32em] text-zinc-600">Collector Edition</span>
-            </span>
+    <!-- Voile du tiroir mobile -->
+    <div id="gx-drawer-overlay" class="fixed inset-0 z-30 hidden bg-black/60 backdrop-blur-sm lg:hidden"></div>
+
+    <!-- ===================== COLONNE LATÉRALE COMPACTABLE ===================== -->
+    <aside id="app-sidebar" class="gx-sidebar fixed inset-y-0 left-0 z-40 flex -translate-x-full flex-col border-r border-line bg-surface lg:translate-x-0">
+        <div class="gx-sidebar-head flex h-16 shrink-0 items-center px-4">
+            <button id="gx-sidebar-toggle" type="button" class="flex items-center justify-center rounded-lg p-1 transition-colors duration-200 hover:bg-elevated" aria-label="Déplier le panneau" title="Déplier le panneau">
+                <img src="./favicon.png" alt="GOON-DEX" decoding="async" data-no-fallback class="h-9 w-auto max-w-full object-contain">
+            </button>
         </div>
 
-        <div class="mx-6 h-px shrink-0 bg-gradient-to-r from-transparent via-hairline to-transparent"></div>
+        <div class="mx-4 h-px shrink-0 bg-line"></div>
 
-        <nav class="flex-1 overflow-y-auto px-4 py-5">
-            <p class="gx-nav-label">Général</p>
-            <button type="button" data-page="home" data-nav="home" class="gx-nav-item">
-                <span data-icon="home" data-icon-class="h-4 w-4"></span><span>Accueil</span>
-            </button>
-
-            <p class="gx-nav-label mt-6">Collections</p>
-            <button type="button" data-page="artists-search" data-nav="artists-search" class="gx-nav-item">
-                <span data-icon="palette" data-icon-class="h-4 w-4"></span><span>Artistes</span>
-            </button>
-            <button type="button" data-page="manhwas-search" data-nav="manhwas-search" class="gx-nav-item">
-                <span data-icon="book" data-icon-class="h-4 w-4"></span><span>Manhwas</span>
-            </button>
-            <button type="button" data-page="doujinshis-search" data-nav="doujinshis-search" class="gx-nav-item">
-                <span data-icon="sparkles" data-icon-class="h-4 w-4"></span><span>Doujinshis</span>
-            </button>
-            <button type="button" data-page="cosplayeuses-search" data-nav="cosplayeuses-search" class="gx-nav-item">
-                <span data-icon="crown" data-icon-class="h-4 w-4"></span><span>Cosplayeuses</span>
+        <nav class="flex-1 overflow-y-auto px-3 py-3">
+            <p class="gx-nav-label gx-hide-collapsed">Général</p>
+            <button type="button" data-page="home" data-nav="home" class="gx-nav-item" title="Accueil">
+                <span class="shrink-0" data-icon="home" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Accueil</span>
             </button>
 
-            <p class="gx-nav-label mt-6">Nouvelles entrées</p>
-            <button type="button" data-page="artists-add" data-nav="artists-add" class="gx-nav-item">
-                <span data-icon="plus" data-icon-class="h-4 w-4"></span><span>Ajouter un artiste</span>
+            <p class="gx-nav-label gx-hide-collapsed mt-5">Collections</p>
+            <button type="button" data-page="artists-search" data-nav="artists-search" class="gx-nav-item" title="Artistes">
+                <span class="shrink-0" data-icon="palette" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Artistes</span>
             </button>
-            <button type="button" data-page="manhwas-add" data-nav="manhwas-add" class="gx-nav-item">
-                <span data-icon="plus" data-icon-class="h-4 w-4"></span><span>Ajouter un manhwa</span>
+            <button type="button" data-page="manhwas-search" data-nav="manhwas-search" class="gx-nav-item" title="Manhwas">
+                <span class="shrink-0" data-icon="book" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Manhwas</span>
             </button>
-            <button type="button" data-page="doujinshis-add" data-nav="doujinshis-add" class="gx-nav-item">
-                <span data-icon="plus" data-icon-class="h-4 w-4"></span><span>Ajouter un doujinshi</span>
+            <button type="button" data-page="doujinshis-search" data-nav="doujinshis-search" class="gx-nav-item" title="Doujinshis">
+                <span class="shrink-0" data-icon="sparkles" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Doujinshis</span>
             </button>
-            <button type="button" data-page="cosplayeuses-add" data-nav="cosplayeuses-add" class="gx-nav-item">
-                <span data-icon="plus" data-icon-class="h-4 w-4"></span><span>Ajouter une cosplayeuse</span>
+            <button type="button" data-page="cosplayeuses-search" data-nav="cosplayeuses-search" class="gx-nav-item" title="Cosplayeuses">
+                <span class="shrink-0" data-icon="crown" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Cosplayeuses</span>
+            </button>
+
+            <p class="gx-nav-label gx-hide-collapsed mt-5">Nouvelles entrées</p>
+            <button type="button" data-page="artists-add" data-nav="artists-add" class="gx-nav-item" title="Ajouter un artiste">
+                <span class="shrink-0" data-icon="plus" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Ajouter un artiste</span>
+            </button>
+            <button type="button" data-page="manhwas-add" data-nav="manhwas-add" class="gx-nav-item" title="Ajouter un manhwa">
+                <span class="shrink-0" data-icon="plus" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Ajouter un manhwa</span>
+            </button>
+            <button type="button" data-page="doujinshis-add" data-nav="doujinshis-add" class="gx-nav-item" title="Ajouter un doujinshi">
+                <span class="shrink-0" data-icon="plus" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Ajouter un doujinshi</span>
+            </button>
+            <button type="button" data-page="cosplayeuses-add" data-nav="cosplayeuses-add" class="gx-nav-item" title="Ajouter une cosplayeuse">
+                <span class="shrink-0" data-icon="plus" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Ajouter une cosplayeuse</span>
             </button>
         </nav>
-
-        <div class="border-t border-hairline px-4 py-5">
-            <button type="button" data-theme-toggle class="gx-nav-item">
-                <span data-icon="moon" data-icon-class="h-4 w-4"></span><span>Mode sombre</span>
-            </button>
-            <p class="mt-4 px-3 text-[9px] uppercase tracking-[0.28em] text-zinc-700">Système · Cloud public</p>
-        </div>
     </aside>
 
-    <!-- ===================== CONTENU PRINCIPAL ===================== -->
-    <div class="lg:pl-[268px]">
-        <main id="app-main" class="w-full px-4 pb-32 pt-8 sm:px-8 lg:px-10 lg:pb-16 lg:pt-12">
+    <!-- ===================== ENVELOPPE PRINCIPALE ===================== -->
+    <div class="gx-shell flex min-h-screen flex-col">
+
+        <!-- En-tête épuré + recherche globale -->
+        <header class="sticky top-0 z-30 border-b border-line bg-night/80 backdrop-blur-xl">
+            <div class="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
+                <button id="gx-drawer-open" type="button" class="flex h-9 w-9 items-center justify-center rounded-lg border border-line text-muted transition-colors duration-200 hover:border-accent/40 hover:text-fg lg:hidden" aria-label="Ouvrir le menu" data-icon="menu" data-icon-class="h-5 w-5"></button>
+
+                <img src="./logo.png" alt="GOON-DEX" decoding="async" data-no-fallback class="h-7 w-auto max-w-[130px] object-contain lg:hidden">
+
+                <div class="relative ml-auto w-full max-w-md">
+                    <span data-icon="search" data-icon-class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"></span>
+                    <input id="global-search-input" type="text" autocomplete="off" class="gx-input pl-10" placeholder="Rechercher dans tout le répertoire…">
+                    <div id="global-search-results" class="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-40 hidden"></div>
+                </div>
+            </div>
+        </header>
+
+        <main id="app-main" class="w-full flex-1 px-4 pb-28 pt-8 sm:px-6 lg:px-8 lg:pb-16 lg:pt-10">
 
             <!-- ACCUEIL -->
             <section id="page-home" class="page">
-                <div class="relative mx-auto max-w-3xl text-center">
-                    <div aria-hidden="true" class="pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(159,18,57,0.22),rgba(159,18,57,0.05)_45%,transparent_72%)]"></div>
+                <div class="relative mx-auto max-w-2xl text-center">
+                    <div aria-hidden="true" class="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/10 blur-3xl"></div>
 
                     <div class="relative">
-                        <p class="gx-eyebrow">Répertoire privé · Édition collector</p>
-
-                        <!-- Logo GoonDex — SVG textuel (Dark Grimoire) -->
-                        <svg viewBox="0 0 420 180" role="img" aria-label="GoonDex" class="mx-auto mt-7 w-full max-w-[300px] transition duration-500 hover:opacity-100" xmlns="http://www.w3.org/2000/svg">
-                            <defs>
-                                <linearGradient id="gxDexGold" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stop-color="#fde68a"/>
-                                    <stop offset="42%" stop-color="#d4af37"/>
-                                    <stop offset="100%" stop-color="#8a6a12"/>
-                                </linearGradient>
-                                <linearGradient id="gxDexHair" x1="0" y1="0" x2="1" y2="0">
-                                    <stop offset="0%" stop-color="#27272a" stop-opacity="0"/>
-                                    <stop offset="50%" stop-color="#9f1239" stop-opacity="0.75"/>
-                                    <stop offset="100%" stop-color="#27272a" stop-opacity="0"/>
-                                </linearGradient>
-                            </defs>
-                            <rect x="1" y="1" width="418" height="178" rx="18" fill="#121215" stroke="#27272a" stroke-width="1.5"/>
-                            <rect x="9" y="9" width="402" height="162" rx="12" fill="none" stroke="#1f1f23" stroke-width="1"/>
-                            <ellipse cx="210" cy="92" rx="150" ry="52" fill="#9f1239" opacity="0.12"/>
-                            <line x1="118" y1="44" x2="188" y2="44" stroke="url(#gxDexHair)" stroke-width="1"/>
-                            <path d="M210 37l5 7-5 7-5-7z" fill="url(#gxDexGold)"/>
-                            <line x1="232" y1="44" x2="302" y2="44" stroke="url(#gxDexHair)" stroke-width="1"/>
-                            <text x="210" y="104" text-anchor="middle" font-family="Cinzel, Georgia, 'Times New Roman', serif" font-size="52" font-weight="600" letter-spacing="2.5" fill="url(#gxDexGold)">GoonDex</text>
-                            <line x1="150" y1="124" x2="270" y2="124" stroke="url(#gxDexHair)" stroke-width="1"/>
-                            <text x="210" y="146" text-anchor="middle" font-family="'Plus Jakarta Sans', ui-sans-serif, sans-serif" font-size="10" letter-spacing="6.5" fill="#71717a">RÉPERTOIRE COLLECTOR</text>
-                        </svg>
-
-                        <p class="mx-auto mt-7 max-w-xl text-sm leading-relaxed text-zinc-400">
-                            Le répertoire universel et collaboratif des artistes, manhwas, doujinshis et cosplayeuses — conservés dans une galerie sombre, éditoriale et confidentielle.
+                        <h1 class="relative flex justify-center">
+                            <img src="./logo.png" alt="GOON-DEX" decoding="async" data-no-fallback class="h-14 w-auto max-w-full object-contain sm:h-16">
+                        </h1>
+                        <p class="mt-3 text-[11px] uppercase tracking-[0.3em] text-muted">Répertoire collector</p>
+                        <p class="mx-auto mt-5 max-w-lg text-sm leading-relaxed text-muted">
+                            Le répertoire universel et collaboratif des artistes, manhwas, doujinshis et cosplayeuses — réunis dans une galerie sobre et confidentielle.
                         </p>
-                        <div class="mt-8 flex items-center justify-center gap-4">
-                            <span class="gx-rule"></span>
-                            <span class="text-amber-500/70" data-icon="sparkles" data-icon-class="h-4 w-4"></span>
-                            <span class="gx-rule"></span>
-                        </div>
                     </div>
                 </div>
 
                 <!-- RECHERCHE GLOBALE (4 tables simultanément) -->
-                <div class="mx-auto mt-9 max-w-2xl">
+                <div class="mx-auto mt-8 max-w-xl">
                     <div class="relative">
-                        <span data-icon="search" data-icon-class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-600"></span>
-                        <input id="home-search-input" type="text" autocomplete="off" class="gx-input py-3.5 pl-11 pr-4" placeholder="Rechercher un titre ou un tag dans tout le répertoire…">
+                        <span data-icon="search" data-icon-class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"></span>
+                        <input id="home-search-input" type="text" autocomplete="off" class="gx-input py-3.5 pl-11 pr-4" placeholder="Rechercher un titre ou un tag…">
                     </div>
                     <div id="home-search-results" class="mt-3 hidden"></div>
                 </div>
 
-                <div id="home-collections" class="mx-auto mt-10 grid max-w-4xl gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
+                <div id="home-collections" class="mx-auto mt-10 grid max-w-5xl gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
 
                 <!-- DERNIERS AJOUTS -->
-                <div class="mx-auto mt-14 max-w-4xl">
-                    <div class="flex flex-wrap items-end justify-between gap-4">
+                <div class="mx-auto mt-14 max-w-5xl">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
                         <div>
-                            <p class="gx-eyebrow">Fil d'actualité</p>
-                            <h2 class="mt-2 font-display text-lg tracking-[0.16em] text-zinc-50">Derniers ajouts</h2>
+                            <h2 class="text-base font-semibold tracking-tight text-fg">Derniers ajouts</h2>
+                            <p class="mt-1 text-xs text-muted">Les nouveautés, toutes catégories confondues.</p>
                         </div>
                         <button id="home-random" type="button" class="gx-btn gx-btn-ghost">
-                            <span data-icon="sparkles" data-icon-class="h-3.5 w-3.5"></span><span>Découvrir au hasard</span>
+                            <span data-icon="sparkles" data-icon-class="h-4 w-4"></span><span>Découvrir au hasard</span>
                         </button>
                     </div>
                     <div id="home-latest" class="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"></div>
@@ -149,7 +131,7 @@
     </div>
 
     <!-- ===================== NAVIGATION (MOBILE) ===================== -->
-    <nav class="fixed inset-x-0 bottom-0 border-t border-hairline bg-night/95 backdrop-blur-xl lg:hidden">
+    <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-night/95 backdrop-blur-xl lg:hidden">
         <div class="grid grid-cols-5">
             <button type="button" data-page="home" data-nav="home" class="gx-tab-item">
                 <span data-icon="home" data-icon-class="h-[19px] w-[19px]"></span>
@@ -177,18 +159,18 @@
     <!-- ===================== LIGHTBOX ===================== -->
     <div id="lightbox-modal" class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-4 opacity-0 backdrop-blur-xl transition-opacity duration-300">
         <div id="lightbox-inner" class="relative flex h-full w-full max-w-6xl items-center justify-center">
-            <img id="lightbox-img" src="" alt="Visuel agrandi" class="max-h-[88vh] max-w-full scale-95 rounded-xl border border-hairline object-contain shadow-grimoire transition-transform duration-300">
+            <img id="lightbox-img" src="" alt="Visuel agrandi" class="max-h-[88vh] max-w-full scale-95 rounded-xl border border-line object-contain shadow-lift transition-transform duration-300">
 
-            <button id="lightbox-close" type="button" aria-label="Fermer" class="absolute right-0 top-0 flex h-10 w-10 items-center justify-center rounded-lg border border-hairline bg-black/70 text-zinc-300 backdrop-blur-sm transition hover:border-ruby/60 hover:text-white">
+            <button id="lightbox-close" type="button" aria-label="Fermer" class="absolute right-0 top-0 flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-black/70 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/50 hover:text-fg">
                 <span data-icon="x" data-icon-class="h-4 w-4"></span>
             </button>
-            <button id="lightbox-prev" type="button" aria-label="Visuel précédent" class="absolute left-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg border border-hairline bg-black/70 text-zinc-300 backdrop-blur-sm transition hover:border-carmine/60 hover:text-white">
+            <button id="lightbox-prev" type="button" aria-label="Visuel précédent" class="absolute left-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg border border-line bg-black/70 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/50 hover:text-fg">
                 <span data-icon="chevronLeft" data-icon-class="h-5 w-5"></span>
             </button>
-            <button id="lightbox-next" type="button" aria-label="Visuel suivant" class="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg border border-hairline bg-black/70 text-zinc-300 backdrop-blur-sm transition hover:border-carmine/60 hover:text-white">
+            <button id="lightbox-next" type="button" aria-label="Visuel suivant" class="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg border border-line bg-black/70 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/50 hover:text-fg">
                 <span data-icon="chevronRight" data-icon-class="h-5 w-5"></span>
             </button>
-            <div id="lightbox-counter" class="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-md border border-hairline bg-black/70 px-3 py-1 font-display text-[10px] tracking-[0.25em] text-zinc-400 backdrop-blur-sm"></div>
+            <div id="lightbox-counter" class="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-md border border-line bg-black/70 px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-muted backdrop-blur-sm"></div>
         </div>
     </div>
 

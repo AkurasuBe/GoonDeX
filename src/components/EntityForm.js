@@ -22,7 +22,7 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
     <header class="mx-auto flex w-full max-w-3xl flex-wrap items-end justify-between gap-4">
       <div>
         <p class="gx-eyebrow">${entity.label} · ${isEdit ? 'Édition' : 'Nouvelle entrée'}</p>
-        <h2 class="mt-2 font-display text-xl tracking-[0.14em] text-zinc-50 sm:text-2xl">${
+        <h2 class="mt-2 text-xl font-semibold tracking-tight text-fg sm:text-2xl">${
           isEdit ? entity.edit.heading : entity.add.heading
         }</h2>
       </div>
@@ -47,7 +47,7 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
         <div>
           <label class="gx-label">${labels.extraImagesLabel}</label>
           <div data-images class="mb-2 space-y-2"></div>
-          <button type="button" data-add-image class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-400 transition hover:text-amber-300">
+          <button type="button" data-add-image class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-accent transition-colors duration-200 hover:text-accent-hover">
             ${icon('plus', 'h-3 w-3')} Ajouter une autre image
           </button>
         </div>
@@ -74,9 +74,9 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
         </div>
         <div class="relative">
           <label class="gx-label">${entity.tagLabel}</label>
-          <div data-selected-tags class="mb-2 flex min-h-[42px] flex-wrap items-center gap-1.5 rounded-lg border border-hairline bg-night p-2"></div>
+          <div data-selected-tags class="mb-2 flex min-h-[42px] flex-wrap items-center gap-1.5 rounded-lg border border-line bg-night p-2"></div>
           <input type="text" data-tag-input class="gx-input" placeholder="${entity.tagPlaceholder}" autocomplete="off">
-          <div data-tag-dropdown class="absolute left-0 right-0 z-50 mt-1 hidden max-h-40 overflow-y-auto rounded-lg border border-hairline bg-charcoal shadow-grimoire"></div>
+          <div data-tag-dropdown class="absolute left-0 right-0 z-50 mt-1 hidden max-h-40 overflow-y-auto rounded-lg border border-line bg-surface shadow-lift"></div>
         </div>
       </div>
 
@@ -87,7 +87,7 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
         <div>
           <label class="gx-label">${labels.linksLabel}</label>
           <div data-links class="mb-2 space-y-2"></div>
-          <button type="button" data-add-link class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-400 transition hover:text-amber-300">
+          <button type="button" data-add-link class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-accent transition-colors duration-200 hover:text-accent-hover">
             ${icon('plus', 'h-3 w-3')} Ajouter un autre lien
           </button>
         </div>

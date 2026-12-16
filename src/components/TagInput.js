@@ -13,12 +13,12 @@ export function createTagInput({ input, dropdown, container, getTags, getAllTags
       tags
         .map(
           (t, idx) => `
-        <span class="inline-flex items-center gap-1.5 rounded-md border border-carmine/40 bg-carmine/15 px-2 py-1 text-[11px] text-amber-100">
+        <span class="inline-flex items-center gap-1.5 rounded-md border border-accent/40 bg-accent/15 px-2 py-1 text-[11px] text-fg">
           ${escapeHtml(t)}
-          <button type="button" data-idx="${idx}" class="remove-tag text-amber-400/70 transition hover:text-white" aria-label="Retirer le tag">${icon('x', 'h-3 w-3')}</button>
+          <button type="button" data-idx="${idx}" class="remove-tag text-accent/70 transition-colors duration-200 hover:text-fg" aria-label="Retirer le tag">${icon('x', 'h-3 w-3')}</button>
         </span>`
         )
-        .join('') || '<span class="p-1 text-[11px] italic text-zinc-600">Aucun tag sélectionné</span>';
+        .join('') || '<span class="p-1 text-[11px] italic text-muted/60">Aucun tag sélectionné</span>';
   }
 
   function addTag(tag) {
@@ -38,14 +38,14 @@ export function createTagInput({ input, dropdown, container, getTags, getAllTags
     let html = '';
     const trimmed = (query || '').trim();
     if (trimmed && !allTags.map((t) => t.toLowerCase()).includes(trimmed.toLowerCase()) && !arr.includes(trimmed)) {
-      html += `<button type="button" data-tag="${escapeHtml(trimmed)}" class="tag-option flex w-full items-center gap-2 border-b border-hairline px-3 py-2.5 text-left text-[11px] font-semibold text-amber-400 transition hover:bg-carmine/25 hover:text-white">${icon('plus', 'h-3 w-3')} Créer le tag « ${escapeHtml(trimmed)} »</button>`;
+      html += `<button type="button" data-tag="${escapeHtml(trimmed)}" class="tag-option flex w-full items-center gap-2 border-b border-line px-3 py-2.5 text-left text-[11px] font-semibold text-accent transition-colors duration-200 hover:bg-accent/15 hover:text-fg">${icon('plus', 'h-3 w-3')} Créer le tag « ${escapeHtml(trimmed)} »</button>`;
     }
 
     if (filtered.length === 0 && !html) {
-      html += '<p class="px-3 py-2.5 text-[11px] italic text-zinc-600">Aucun tag trouvé. Appuyez sur Entrée pour créer.</p>';
+      html += '<p class="px-3 py-2.5 text-[11px] italic text-muted/60">Aucun tag trouvé. Appuyez sur Entrée pour créer.</p>';
     } else {
       filtered.forEach((tag) => {
-        html += `<button type="button" data-tag="${escapeHtml(tag)}" class="tag-option block w-full px-3 py-2.5 text-left text-[11px] text-zinc-300 transition hover:bg-carmine/25 hover:text-white">${escapeHtml(tag)}</button>`;
+        html += `<button type="button" data-tag="${escapeHtml(tag)}" class="tag-option block w-full px-3 py-2.5 text-left text-[11px] text-muted transition-colors duration-200 hover:bg-accent/10 hover:text-fg">${escapeHtml(tag)}</button>`;
       });
     }
 
