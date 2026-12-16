@@ -69,13 +69,26 @@ export function createHomeDashboard({ entities, getItems, onOpenItem }) {
   }
 
   /* --- 2. Derniers ajouts toutes catégories --- */
+  /** Fusionne les 4 catégories en taguant chaque entrée avec son origine. */
   function collectAll() {
     const all = [];
     entities.forEach((entity) => {
       const items = getItems(entity.key) || [];
-      items.forEach((item, index) => all.push({ entity, item, index }));
+      items.forEach((item) => all.push({ entity, item }));
     });
     return all;
+  }
+
+  /** Horodatage exploitable (ms) ou null si absent/invalide. */
+  function createdTime(item) {
+    const t = Date.parse(item && item.created_at);
+    return Number.isNaN(t) ? null : t;
+  }
+
+  /** Repli de tri : identifiant décroissant (null/valeurs non numériques ignorés). */
+  function idValue(item) {
+    const n = Number(item && item.id);
+    return Number.isNaN(n) ? -Infinity : n;
   }
 
   function renderLatest() {
@@ -86,14 +99,12 @@ export function createHomeDashboard({ entities, getItems, onOpenItem }) {
 
     latestItems = collectAll()
       .sort((a, b) => {
-        const ta = Date.parse(a.item.created_at);
-        const tb = Date.parse(b.item.created_at);
-        const va = Number.isNaN(ta) ? -Infinity : ta;
-        const vb = Number.isNaN(tb) ? -Infinity : tb;
-        // Tri par date de création ; à défaut, les entrées les plus récemment
-        // insérées (fin de tableau) remontent en premier.
-        if (va !== vb) return vb - va;
-        return b.index - a.index;
+        const ta = createdTime(a.item);
+        const tb = createdTime(b.item);
+        // Date de création décroissante quand elle est connue des deux côtés.
+        if (ta !== null && tb !== null && ta !== tb) return tb - ta;
+        // Dates absentes ou identiques : repli sur l'id décroissant.
+        return idValue(b.item) - idValue(a.item);
       })
       .slice(0, LATEST_COUNT);
 

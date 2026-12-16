@@ -104,19 +104,23 @@ export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
 
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div class="space-y-4">
-          <div class="group relative flex min-h-[60vh] items-center justify-center overflow-hidden rounded-2xl border border-line bg-surface p-2 sm:p-3">
-            <img data-zoom src="${escapeHtml(currentImg)}" alt="${escapeHtml(item.name)}" class="mx-auto block max-h-[80vh] w-auto max-w-full cursor-zoom-in rounded-xl object-contain transition-transform duration-500 group-hover:scale-[1.01]">
+          <div class="flex justify-center">
+            <!-- Cadre ajusté à la taille réelle de l'image : les flèches et le
+                 compteur restent collés au visuel quel que soit son ratio. -->
+            <div class="group relative inline-flex max-h-[85vh] max-w-full items-center justify-center rounded-2xl border border-line bg-surface p-2 sm:p-3">
+              <img data-zoom src="${escapeHtml(currentImg)}" alt="${escapeHtml(item.name)}" class="block h-auto max-h-[85vh] w-auto max-w-full cursor-zoom-in rounded-xl object-contain transition-transform duration-500 group-hover:scale-[1.01]">
 
-            ${
-              total > 1
-                ? `<button type="button" data-prev class="absolute left-3 top-1/2 -translate-y-1/2 rounded-lg border border-line bg-black/70 p-2 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/50 hover:text-fg">${icon('chevronLeft', 'h-4 w-4')}</button>
-                   <button type="button" data-next class="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg border border-line bg-black/70 p-2 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/50 hover:text-fg">${icon('chevronRight', 'h-4 w-4')}</button>
-                   <div class="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md border border-line bg-black/70 px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-muted backdrop-blur-sm">${imageIndex + 1} / ${total}</div>`
-                : ''
-            }
+              ${
+                total > 1
+                  ? `<button type="button" data-prev aria-label="Visuel précédent" class="absolute left-2 top-1/2 -translate-y-1/2 rounded-lg border border-line bg-[#0B0C0E]/75 p-2 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/50 hover:text-fg">${icon('chevronLeft', 'h-4 w-4')}</button>
+                     <button type="button" data-next aria-label="Visuel suivant" class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg border border-line bg-[#0B0C0E]/75 p-2 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/50 hover:text-fg">${icon('chevronRight', 'h-4 w-4')}</button>
+                     <div class="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-md border border-line bg-[#0B0C0E]/75 px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-muted backdrop-blur-sm">${imageIndex + 1} / ${total}</div>`
+                  : ''
+              }
 
-            <div class="pointer-events-none absolute right-3 top-3 rounded-md border border-line bg-black/70 p-2 text-muted opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
-              ${icon('zoomIn', 'h-4 w-4')}
+              <div class="pointer-events-none absolute right-2 top-2 rounded-md border border-line bg-[#0B0C0E]/75 p-2 text-muted opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
+                ${icon('zoomIn', 'h-4 w-4')}
+              </div>
             </div>
           </div>
 

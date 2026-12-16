@@ -209,7 +209,10 @@ async function loadEntity(entity) {
 }
 
 async function submitNew(entity, data) {
-  const { error } = await entityService.create(entity.table, data);
+  // Horodatage explicite : garantit un created_at exploitable par le tri des
+  // « Derniers ajouts », même si la table n'a pas de default now().
+  const payload = data.created_at ? data : { ...data, created_at: new Date().toISOString() };
+  const { error } = await entityService.create(entity.table, payload);
   if (error) {
     toast.error(`Ajout impossible : ${error.message}`);
     return;

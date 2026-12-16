@@ -152,19 +152,21 @@
 
     <!-- ===================== LIGHTBOX ===================== -->
     <div id="lightbox-modal" class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-4 opacity-0 backdrop-blur-xl transition-opacity duration-300">
-        <div id="lightbox-inner" class="relative flex h-full w-full max-w-6xl items-center justify-center">
-            <img id="lightbox-img" src="" alt="Visuel agrandi" class="max-h-[88vh] max-w-full scale-95 rounded-xl border border-line object-contain shadow-lift transition-transform duration-300">
+        <!-- Le wrapper épouse exactement la taille rendue de l'image : les flèches
+             et le compteur restent donc collés au visuel (portrait, paysage, carré). -->
+        <div id="lightbox-inner" class="relative inline-flex max-h-[85vh] max-w-full items-center justify-center">
+            <img id="lightbox-img" src="" alt="Visuel agrandi" class="block h-auto max-h-[85vh] w-auto max-w-full scale-95 rounded-xl border border-line object-contain shadow-lift transition-transform duration-300">
 
-            <button id="lightbox-close" type="button" aria-label="Fermer" class="absolute right-0 top-0 flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-black/70 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/50 hover:text-fg">
+            <button id="lightbox-close" type="button" aria-label="Fermer" class="absolute -right-2 -top-2 flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-[#0B0C0E]/75 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/50 hover:text-fg">
                 <span data-icon="x" data-icon-class="h-4 w-4"></span>
             </button>
-            <button id="lightbox-prev" type="button" aria-label="Visuel précédent" class="absolute left-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg border border-line bg-black/70 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/50 hover:text-fg">
+            <button id="lightbox-prev" type="button" aria-label="Visuel précédent" class="absolute left-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg border border-line bg-[#0B0C0E]/75 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/50 hover:text-fg">
                 <span data-icon="chevronLeft" data-icon-class="h-5 w-5"></span>
             </button>
-            <button id="lightbox-next" type="button" aria-label="Visuel suivant" class="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg border border-line bg-black/70 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/50 hover:text-fg">
+            <button id="lightbox-next" type="button" aria-label="Visuel suivant" class="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg border border-line bg-[#0B0C0E]/75 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/50 hover:text-fg">
                 <span data-icon="chevronRight" data-icon-class="h-5 w-5"></span>
             </button>
-            <div id="lightbox-counter" class="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-md border border-line bg-black/70 px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-muted backdrop-blur-sm"></div>
+            <div id="lightbox-counter" class="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-md border border-line bg-[#0B0C0E]/75 px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-muted backdrop-blur-sm"></div>
         </div>
     </div>
 
