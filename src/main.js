@@ -1,14 +1,20 @@
+import { canonicalUrl } from './utils/duplicates.js';
+import { initProfile, avatarHtml } from './components/Profile.js';
+import { initSettings } from './components/Settings.js';
+import { initCommunity } from './components/Community.js';
 import { initVideos } from './components/Videos.js';
 import { initLibrary, recordVisit, keyFor } from './utils/library.js';
 import { initShelves } from './components/Library.js';
 import { initDiscovery } from './components/Discovery.js';
 let shelves;
+let community;
+let videos;
 import './style.css';
-import { ENTITIES, DELETE_PASSWORD } from './config/entities.js';
+import { ENTITIES } from './config/entities.js';
 import { entityService } from './services/supabaseClient.js';
 import { registerPage, registerLazyPage, switchPage, startRouter, goBack } from './utils/router.js';
 import { hydrateIcons } from './utils/icons.js';
-import { normalizeTags, escapeHtml } from './utils/dom.js';
+import { normalizeTags, escapeHtml, searchText } from './utils/dom.js';
 import { initImageFallback } from './utils/imageFallback.js';
 import { initAuth, onAuthChange, getUsername, signOut, syncCardSize } from './utils/auth.js';
 import { toast } from './components/Toast.js';
@@ -217,6 +223,7 @@ function initAccount() {
         <span class="${s.value === cardSize ? 'text-accent' : 'invisible'} shrink-0" data-icon="check" data-icon-class="h-4 w-4"></span>
       </button>`
     ).join('');
+    prefsMenu.insertAdjacentHTML('beforeend', '<button role="menuitem" class="gx-menu-item text-xs" data-page="settings">Plus de réglages</button>');
     hydrateIcons(prefsMenu);
   }
 
@@ -278,15 +285,13 @@ function initAccount() {
     if (user) {
       const username = (profile && profile.username) || user.username || 'Utilisateur';
       accountEl.innerHTML = `
-        <div data-user tabindex="0" class="gx-account-btn !cursor-default" title="${escapeHtml(username)} · Fapometer ${profile?.fap_count ?? '—'}">
-          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[11px] font-semibold text-accent-hover">${escapeHtml(
-            username.slice(0, 1).toUpperCase()
-          )}</span>
+        <button type="button" data-user data-page="profile" data-nav="profile" aria-label="Mon profil" class="gx-account-btn" title="${escapeHtml(username)} · Fapometer ${profile?.fap_count ?? '—'}">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[11px] font-semibold text-accent-hover">${avatarHtml(user)}</span>
           <span class="gx-hide-collapsed min-w-0">
             <span class="block truncate">${escapeHtml(username)}</span>
             <span class="block text-[11px] text-muted">Fapometer <strong id="gx-fap-count" aria-live="polite" class="text-accent tabular-nums">${profile?.fap_count ?? '—'}</strong></span>
           </span>
-        </div>
+        </button>
         <div class="mt-1 flex items-center gap-1">
           <button id="gx-pref-toggle" type="button" class="gx-account-btn flex-1" title="Préférences" aria-haspopup="menu" aria-expanded="false">
             <span class="shrink-0" data-icon="sliders" data-icon-class="h-[18px] w-[18px]"></span>
@@ -310,7 +315,7 @@ function initAccount() {
   prefsMenu.addEventListener('click', (e) => {
     const target = e.target instanceof Element ? e.target : null;
     const btn = target && target.closest('[data-size]');
-    if (!btn) return;
+    if (!btn) { if (target?.closest('[data-page]')) hidePrefs(); return; }
     setCardSize(btn.dataset.size);
     hidePrefs();
   });
@@ -395,6 +400,7 @@ function loadEntity(entity, force = false) {
       store[key] = (data || []).map(item => ({ ...item, tags: normalizeTags(item.tags) }));
       loadedAt.set(key, Date.now());
       page.setError(null);
+      if (key === 'artists') videos.refreshArtists();
       searches.forEach(search => search.refresh());
     } catch (error) {
       if (pending.get(key) !== task) return;
@@ -416,7 +422,24 @@ function loadEntity(entity, force = false) {
   return task;
 }
 
+function checkDuplicate(entity, data, original) {
+  const others = store[entity.key].filter(x => x !== original && (original?.id == null || x.id !== original.id));
+  const title = text => searchText(text || '').replace(/[\s._-]+/g, '');
+  const name = title(data.name);
+  const links = item => [...(item.images || []), ...(item.links || []).map(x => x.url)].filter(Boolean);
+  const urls = new Set(links(data).map(canonicalUrl));
+  if (others.some(x => x.name?.trim().toLowerCase() === data.name.trim().toLowerCase())) {
+    throw Object.assign(new Error('Doublon'), { code:'23505' });
+  }
+  const similar = others.find(x => (name && title(x.name) === name) || links(x).some(url => urls.has(canonicalUrl(url))));
+  if (similar && !confirm('Le titre, une image ou un lien correspond à « ' + similar.name + ' ». Continuer ?')) {
+    throw Object.assign(new Error('Annulé'), { code:'cancelled' });
+  }
+}
+
 async function submitNew(entity, data) {
+  await loadEntity(entity);
+  checkDuplicate(entity, data);
   // Horodatage + traçabilité du créateur : garantit un created_at exploitable
   // par le tri des « Derniers ajouts » et un created_by renseigné (ou null).
   const payload = {
@@ -432,6 +455,7 @@ async function submitNew(entity, data) {
 }
 
 async function submitEdit(entity, data) {
+  checkDuplicate(entity, data, editTargets[entity.key]);
   const { error } = await entityService.update(entity.table, editTargets[entity.key], data);
   if (error) throw error;
   toast.success('Modifications enregistrées.');
@@ -440,13 +464,8 @@ async function submitEdit(entity, data) {
 }
 
 async function deleteItem(entity, item) {
-  const pwd = prompt(entity.deletePrompt);
-  if (pwd !== DELETE_PASSWORD) {
-    if (pwd !== null) toast.error('Mot de passe incorrect.');
-    return;
-  }
-
-  const { error } = await entityService.remove(entity.table, item.name);
+  if (!community.isModerator() || !confirm(`Supprimer définitivement « ${item.name} » ?`)) return;
+  const { error } = await entityService.remove(entity.table, item);
   if (error) {
     toast.error(`Suppression impossible : ${error.message}`);
     return;
@@ -509,9 +528,11 @@ function buildEntity(entity) {
         const item = store[entity.key][index];
         recordVisit(keyFor(entity, item));
         shelves.decorate(view.section, entity, item);
+        community.decorate(view.section, entity, item);
+        if (entity.key === 'artists') showArtistVideos(item);
       } else {
         const item = store[entity.key][index];
-        editTargets[entity.key] = item.name;
+        editTargets[entity.key] = item;
         if (editForm.item !== item) editForm.fill(item);
         editForm.item = item;
       }
@@ -537,12 +558,32 @@ function buildEntity(entity) {
 
 }
 
+function showArtistVideos(artist) {
+  const section = document.querySelector('#page-artists-detail:not(.hidden)');
+  if (!section) return;
+  section.querySelector('[data-artist-videos]')?.remove();
+  const related = store.videos.filter(video => searchText(video.tags[0].trim()) === searchText(artist.name.trim()));
+  if (!related.length) return;
+  const panel = document.createElement('div');
+  panel.className = 'gx-panel space-y-3 p-4';
+  panel.dataset.artistVideos = '';
+  panel.innerHTML = '<p class="gx-eyebrow">Vidéos associées</p>';
+  for (const video of related) {
+    const button = document.createElement('button');
+    button.className = 'gx-btn gx-btn-ghost w-full !justify-start break-all text-left';
+    button.textContent = '▷ ' + video.name;
+    button.onclick = () => switchPage('videos', video.id);
+    panel.append(button);
+  }
+  section.querySelector('aside').append(panel);
+}
+
 /** Recherche globale : header (toutes pages) + accueil. */
 function initGlobalSearch() {
   const options = {
-    entities: ENTITIES,
+    entities: [...ENTITIES, { key:'videos', label:'Vidéos', icon:'play', placeholderImage:'./favicon-web.png' }],
     getItems: (key) => store[key] || [],
-    onOpenItem: openEntityItem,
+    onOpenItem: (entity,item) => entity.key === 'videos' ? switchPage('videos', item.id) : openEntityItem(entity,item),
   };
 
   searches.push(createGlobalSearch({
@@ -588,7 +629,7 @@ function initPageControls() {
     target.setAttribute('data-unblur', '');
   }, true);
   const up = document.getElementById('gx-up');
-  up.onclick = () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  up.onclick = () => window.scrollTo({ top: 0, behavior: document.documentElement.classList.contains('gx-no-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   window.addEventListener('scroll', () => up.classList.toggle('hidden', scrollY < 700), { passive: true });
 
   const sidebar = document.getElementById('app-sidebar');
@@ -619,7 +660,15 @@ function init() {
   authModal = initAuthModal();
   initAccount();
   initLibrary();
-  initVideos();
+  store.videos = [];
+  videos = initVideos(done => authModal.open('signin', done), () => store.artists || [], catalog => {
+    store.videos = catalog;
+    searches.forEach(search => search.refresh());
+    if (history.state?.pageId === 'artists-detail') {
+      const artist = store.artists.find(item => String(item.id ?? item.name) === history.state.item);
+      if (artist) showArtistVideos(artist);
+    }
+  });
   const authReady = initAuth();
   dashboard = createHomeDashboard({
     entities: ENTITIES,
@@ -632,17 +681,29 @@ function init() {
   initGlobalSearch();
   const ready = () => Promise.all([authReady, ...pending.values()]);
   shelves = initShelves({ entities: ENTITIES, getItems: key => store[key], open: openEntityItem, ready });
-  initDiscovery({ entities: ENTITIES, entries: shelves.entries, open: openEntityItem, ready });
+  const shared = { entries: shelves.entries, open: openEntityItem, ready, login: () => authModal.open('signin') };
+  initDiscovery({ entities: ENTITIES, ...shared, isModerator: () => community?.isModerator() === true });
+  initProfile(shared);
+  initSettings(shared);
+  community = initCommunity(shared);
   let visitedHome = Boolean(location.hash);
   registerPage('home', () => {
     shelves.render();
     if (visitedHome) dashboard.refreshLeaderboard();
     visitedHome = true;
     const tasks = ENTITIES.map(entity => loadEntity(entity));
+    community.home();
     if (activeLoads) return Promise.all(tasks);
   });
   ENTITIES.forEach(entity => loadEntity(entity));
   startRouter();
+  if (history.state.pageId !== 'videos') authReady.then(() => {
+    if (history.state.pageId !== 'videos') videos.load();
+  });
 }
 
 init();
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => console.warn('Installation hors ligne indisponible.'));
+}

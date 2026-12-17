@@ -13,7 +13,7 @@ export function registerLazyPage(pageId, create, onShow) {
 }
 
 export function animateEntry(element) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (document.documentElement.classList.contains('gx-no-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   element.animate(
     [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }],
     { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
@@ -100,5 +100,7 @@ export function startRouter() {
     if (event.state?.key && Object.hasOwn(handlers, event.state.pageId)) show(event.state);
     else fromUrl();
   });
-  fromUrl();
+  const start = document.documentElement.dataset.start;
+  if (!location.hash && start && Object.hasOwn(handlers, start)) switchPage(start, null, true);
+  else fromUrl();
 }

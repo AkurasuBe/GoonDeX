@@ -1,3 +1,4 @@
+import { initSocial, shareButton } from './Social.js';
 import { updateGrid } from '../utils/grid.js';
 import { createCard } from './Card.js';
 import { escapeHtml, searchText } from '../utils/dom.js';
@@ -72,6 +73,7 @@ export function initShelves({ entities, getItems, open, ready }) {
     return section;
   }
 
+  const decorateSocial = initSocial({page, entries, resolve, card, ready});
   const fav = page('favorites', 'Mes favoris');
   const past = page('history', 'Historique');
   const gridCaches = new WeakMap();
@@ -127,10 +129,11 @@ export function initShelves({ entities, getItems, open, ready }) {
         remove.className = 'gx-btn gx-btn-ghost';
         remove.textContent = 'Supprimer la collection';
         remove.onclick = () => {
-          if (confirm('Supprimer cette collection ? Les fiches seront conservées.')) {
+          if (confirm('Supprimer cette collection ? Les fiches seront conservées. Si tu as partagé une copie, son lien reste actif jusqu’à révocation dans Abonnements.')) {
             changeLibrary(s => { s.collections = collections.filter(c => c !== current); }, true);
           }
         };
+        if (userId) actions.append(shareButton(current));
         actions.append(remove);
       }
       let tabs = section.querySelector('[data-tabs]');
@@ -195,6 +198,7 @@ export function initShelves({ entities, getItems, open, ready }) {
     detail.className = 'flex items-center gap-2';
     detail.append(favoriteButton(key), picker(key));
     section.querySelector('aside').prepend(detail);
+    decorateSocial(detail,key,item.created_by);
     const tags = new Set(item.tags);
     const favorites = new Set(library().favorites);
     const suggestions = [];

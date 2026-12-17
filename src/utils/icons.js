@@ -4,6 +4,7 @@
  */
 const PATHS = {
   play: '<rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3Z"/>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 6-3 7-3 9h18c0-2-3-3-3-9M10 21a3 3 0 0 0 4 0"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6Z"/>',
   discreet: '<path d="m3 3 18 18M10 5C16 4 20 9 22 12l-3 4M6 6l-4 6q8 11 16 6M10 10a3 3 0 0 0 4 4"/>',
@@ -25,6 +26,7 @@ const PATHS = {
   chevronLeft: '<path d="m15 5-7 7 7 7"/>',
   chevronRight: '<path d="m9 5 7 7-7 7"/>',
   arrowLeft: '<path d="M19 12H5"/><path d="m11 6-6 6 6 6"/>',
+  rewind: '<path d="M3 11a9 9 0 1 1 2.6 7M3 4v7h7"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   pencil: '<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="m14.5 6.5 3 3"/>',
   trash:

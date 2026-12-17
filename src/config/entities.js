@@ -18,7 +18,6 @@ export const ENTITIES = [
     linksHeading: 'Liens & Réseaux',
     tagLabel: 'Tags',
     tagPlaceholder: 'Tapez ou sélectionnez un tag...',
-    deletePrompt: 'Veuillez entrer le mot de passe pour supprimer cet artiste :',
     search: {
       title: 'Artistes',
       placeholder: 'Rechercher par nom ou description...',
@@ -52,7 +51,6 @@ export const ENTITIES = [
     linksHeading: 'Où le lire',
     tagLabel: 'Genres / Tags',
     tagPlaceholder: 'Tapez ou sélectionnez un genre...',
-    deletePrompt: 'Veuillez entrer le mot de passe pour supprimer ce manhwa :',
     search: {
       title: 'Manhwas',
       placeholder: 'Rechercher par titre ou résumé...',
@@ -86,7 +84,6 @@ export const ENTITIES = [
     linksHeading: 'Où le lire',
     tagLabel: 'Genres / Tags',
     tagPlaceholder: 'Tapez ou sélectionnez un genre...',
-    deletePrompt: 'Veuillez entrer le mot de passe pour supprimer ce doujinshi :',
     search: {
       title: 'Doujinshis',
       placeholder: 'Rechercher par titre ou résumé...',
@@ -120,7 +117,6 @@ export const ENTITIES = [
     linksHeading: 'Liens & Réseaux',
     tagLabel: 'Tags',
     tagPlaceholder: 'Tapez ou sélectionnez un tag...',
-    deletePrompt: 'Veuillez entrer le mot de passe pour supprimer cette cosplayeuse :',
     search: {
       title: 'Cosplayeuses',
       placeholder: 'Rechercher par nom ou description...',
@@ -143,6 +139,3 @@ export const ENTITIES = [
     },
   },
 ];
-
-/** Mot de passe requis pour la suppression (comportement d'origine inchangé). */
-export const DELETE_PASSWORD = 'DRAGONIMPERIAL';

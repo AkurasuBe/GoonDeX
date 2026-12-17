@@ -352,6 +352,7 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
       await onSubmit({ name, images, description, rating, tags: [...tags], links });
       if (!isEdit) reset();
     } catch (error) {
+      if (error.code === 'cancelled') return;
       console.warn('Enregistrement impossible', error);
       const messages = {
         '23505': 'Cette entrée existe déjà dans la collection.',

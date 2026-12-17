@@ -177,7 +177,7 @@ export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
 
           <div class="flex gap-2">
             <button type="button" data-edit class="gx-btn gx-btn-ghost flex-1">${icon('pencil', 'h-3.5 w-3.5')}<span>Modifier</span></button>
-            <button type="button" data-delete class="gx-btn gx-btn-danger flex-1">${icon('trash', 'h-3.5 w-3.5')}<span>Supprimer</span></button>
+            <button type="button" data-delete hidden class="gx-btn gx-btn-danger flex-1">${icon('trash', 'h-3.5 w-3.5')}<span>Supprimer</span></button>
           </div>
         </aside>
       </div>

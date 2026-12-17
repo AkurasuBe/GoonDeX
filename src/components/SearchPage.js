@@ -48,6 +48,17 @@ export function createSearchPage({ entity, getItems, getAllTags, onOpenDetail, o
       </div>
     </div>
 
+    <details class="gx-panel p-3 text-sm">
+      <summary class="cursor-pointer">Filtres avancés <span data-active class="text-accent-hover"></span></summary>
+      <form data-advanced class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <label>Note minimale<select name="minimum" class="gx-input mt-1"><option value="">Toutes</option>
+          ${[1,2,3,4,5].map(n => `<option value="${n}">${n} / 5</option>`).join('')}</select></label>
+        <label>Ajout depuis le<input name="since" type="date" class="gx-input mt-1 min-w-0"></label>
+        <label>Ajout jusqu’au<input name="until" type="date" class="gx-input mt-1 min-w-0"></label>
+        <label>Contributeur<input name="author" class="gx-input mt-1" placeholder="Pseudo"></label>
+        <button type="reset" class="gx-btn gx-btn-ghost">Réinitialiser</button>
+      </form>
+    </details>
     <button data-retry class="gx-btn gx-btn-ghost hidden">Chargement impossible · Réessayer</button>
     <div id="${entity.key}-search-results-container" class="gx-grid"></div>
     <button data-more class="gx-btn gx-btn-ghost hidden w-full">Afficher la suite</button>
@@ -58,6 +69,10 @@ export function createSearchPage({ entity, getItems, getAllTags, onOpenDetail, o
   const badge = section.querySelector(`#${entity.key}-counter-badge`);
 
   const selected = new Set();
+  const advanced = section.querySelector('[data-advanced]');
+  advanced.oninput = resetResults;
+  advanced.onreset = () => queueMicrotask(resetResults);
+  advanced.onsubmit = e => e.preventDefault();
   const sort = section.querySelector('select');
   const more = section.querySelector('[data-more]');
   const retry = section.querySelector('[data-retry]');
@@ -90,6 +105,8 @@ export function createSearchPage({ entity, getItems, getAllTags, onOpenDetail, o
       rows = items.map((item, index) => ({
         item, index,
         text: searchText([item.name, item.description, ...item.tags].join(' ')),
+        author: searchText(item.created_by || ''),
+        created: Date.parse(item.created_at),
         recent: Date.parse(item.created_at) || Number(item.id) || 0,
         rating: Number(item.rating) || 0,
         images: item.images?.length || 0,
@@ -149,7 +166,17 @@ export function createSearchPage({ entity, getItems, getAllTags, onOpenDetail, o
 
     const tags = [...selected];
     const ordered = sorted(items);
-    const filtered = query || tags.length ? ordered.filter(row =>
+    const {minimum,since,until,author} = Object.fromEntries(new FormData(advanced));
+    const from = since && Date.parse(since+'T00:00:00');
+    const end = until && Date.parse(until+'T23:59:59.999');
+    const by = searchText(author.trim());
+    const count = [minimum,since,until,by].filter(Boolean).length;
+    section.querySelector('[data-active]').textContent = count ? '· ' + count : '';
+    const filtered = query || tags.length || count ? ordered.filter(row =>
+      (!minimum || row.rating >= Number(minimum)) &&
+      (!since || row.created >= from) &&
+      (!until || row.created <= end) &&
+      (!by || row.author.includes(by)) &&
       (!query || row.text.includes(query)) && tags.every(tag => row.item.tags.includes(tag))
     ) : ordered;
 
@@ -162,7 +189,7 @@ export function createSearchPage({ entity, getItems, getAllTags, onOpenDetail, o
     }
     if (filtered.length === 0) {
       visible.clear();
-      const hasFilter = query || selected.size;
+      const hasFilter = query || selected.size || count;
       results.innerHTML = `
         <div class="col-span-full flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-line bg-surface/50 py-16 text-center">
           <span class="text-muted/60">${icon('layers', 'h-7 w-7')}</span>
@@ -170,6 +197,7 @@ export function createSearchPage({ entity, getItems, getAllTags, onOpenDetail, o
           ${hasFilter ? '<button type="button" class="gx-btn gx-btn-ghost">Effacer la recherche et les filtres</button>' : ''}
         </div>`;
       results.querySelector('button')?.addEventListener('click', () => {
+        advanced.reset();
         input.value = '';
         selected.clear();
         renderTags();

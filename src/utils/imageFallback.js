@@ -63,6 +63,8 @@ function paintFallbackBackground(img) {
  */
 export function applyFallback(img) {
   if (isExcluded(img) || img.dataset.fallbackApplied === '1') return;
+  const source = img.currentSrc || img.src;
+  if (source && !source.startsWith('data:')) document.dispatchEvent(new CustomEvent('gx:image-error', { detail: source }));
   img.dataset.fallbackApplied = '1';
 
   if (img.dataset.fallbackTimer) {

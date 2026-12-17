@@ -47,7 +47,7 @@ export function galleryImage(frame, urls, initial, changed) {
       const previous = image;
       image = next;
       previous.replaceWith(next);
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (!document.documentElement.classList.contains('gx-no-motion') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const timing = { duration: 230, easing: 'ease-out' };
         previous.removeAttribute('data-zoom');
         previous.classList.add('absolute', 'pointer-events-none');

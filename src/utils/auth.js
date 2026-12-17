@@ -28,6 +28,20 @@ function usernameFromUser(user) {
   return String((user && user.email) || '').split('@')[0];
 }
 
+function account(user) {
+  return { id: user.id, username: usernameFromUser(user), joined: user.created_at,
+    avatar: user.user_metadata?.gx_avatar };
+}
+
+export async function setAvatar(avatar) {
+  const { data, error } = await supabase.auth.updateUser({ data: { gx_avatar: avatar } });
+  if (error) throw error;
+  if (currentUser?.id === data.user.id) {
+    currentUser = account(data.user);
+    emit();
+  }
+}
+
 function emit() {
   listeners.forEach((cb) => cb(currentUser, currentProfile));
 }
@@ -99,7 +113,7 @@ export function initAuth() {
       const { data } = await supabase.auth.getSession();
       const session = data && data.session;
       if (session && session.user) {
-        currentUser = { id: session.user.id, username: usernameFromUser(session.user) };
+        currentUser = account(session.user);
         await refreshProfile(currentUser);
       }
     } catch (e) {
@@ -109,7 +123,7 @@ export function initAuth() {
     supabase.auth.onAuthStateChange((_event, session) => {
       if (session && session.user) {
         if (currentProfile?.id !== session.user.id) currentProfile = null;
-        currentUser = { id: session.user.id, username: usernameFromUser(session.user) };
+        currentUser = account(session.user);
         emit();
         // Profil chargé hors du verrou d'auth (différé) pour éviter tout blocage.
         setTimeout(refreshProfile, 0, currentUser);

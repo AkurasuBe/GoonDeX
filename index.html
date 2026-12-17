@@ -9,6 +9,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <meta name="theme-color" content="#070709">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" href="./app-192.png">
     <link rel="icon" type="image/png" href="./favicon-web.png" />
 </head>
 <body class="min-h-screen bg-night font-sans text-fg antialiased selection:bg-accent/30 selection:text-white">
@@ -28,22 +31,25 @@
         <div class="mx-4 h-px shrink-0 bg-line"></div>
 
         <nav class="flex-1 overflow-y-auto px-3 py-3">
-            <p class="gx-nav-label gx-hide-collapsed">Général</p>
             <button type="button" data-page="home" data-nav="home" class="gx-nav-item" title="Accueil">
                 <span class="shrink-0" data-icon="home" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Accueil</span>
             </button>
-
             <button type="button" class="gx-nav-item" data-page="discover" data-nav="discover" title="Découverte">
                 <span class="shrink-0" data-icon="compass"></span><span class="gx-hide-collapsed">Découverte</span>
+            </button>
+            <button type="button" class="gx-nav-item" data-page="trends" data-nav="trends" title="Tendances">
+                <span class="shrink-0" data-icon="sparkles"></span><span class="gx-hide-collapsed">Tendances</span>
             </button>
             <button type="button" class="gx-nav-item" data-page="favorites" data-nav="favorites" title="Favoris">
                 <span class="shrink-0" data-icon="heart"></span><span class="gx-hide-collapsed">Favoris</span>
             </button>
-            <button type="button" class="gx-nav-item" data-page="history" data-nav="history" title="Historique">
-                <span class="shrink-0" data-icon="clock"></span><span class="gx-hide-collapsed">Historique</span>
-            </button>
-            <p class="gx-nav-label gx-hide-collapsed mt-5">Collections</p>
-            <button type="button" data-page="artists-search" data-nav="artists-search" class="gx-nav-item" title="Artistes">
+            <div class="mx-2 my-2 border-t border-line"></div>
+            <details class="gx-nav-group" name="gx-sidebar-sections">
+                <summary title="Catalogue" aria-label="Catalogue" class="gx-nav-item cursor-pointer">
+                    <span class="shrink-0" data-icon="layers"></span><span class="gx-hide-collapsed">Catalogue</span>
+                    <span class="gx-hide-collapsed ml-auto" data-icon="chevronRight"></span>
+                </summary>
+                <div><button type="button" data-page="artists-search" data-nav="artists-search" class="gx-nav-item" title="Artistes">
                 <span class="shrink-0" data-icon="palette" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Artistes</span>
             </button>
             <button type="button" data-page="manhwas-search" data-nav="manhwas-search" class="gx-nav-item" title="Manhwas">
@@ -57,12 +63,34 @@
             </button>
             <button type="button" class="gx-nav-item" data-page="videos" data-nav="videos" title="Vidéos">
                 <span class="shrink-0" data-icon="play"></span><span class="gx-hide-collapsed">Vidéos</span>
-            </button>
-
-            <p class="gx-nav-label gx-hide-collapsed mt-5">Nouvelles entrées</p>
+            </button></div>
+            </details>
             <button id="gx-add-menu-toggle" type="button" data-nav="add" class="gx-nav-item" title="Ajouter un contenu" aria-haspopup="menu" aria-expanded="false">
                 <span class="shrink-0" data-icon="plus" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Ajouter</span>
             </button>
+            <div class="mx-2 my-2 border-t border-line"></div>
+            <button type="button" class="gx-nav-item hidden" data-page="notifications" data-nav="notifications" title="Notifications">
+                <span class="relative shrink-0"><span data-icon="bell"></span><span data-dot hidden class="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-[#E11D48]"></span></span>
+                <span class="gx-hide-collapsed">Notifications</span>
+            </button>
+            <details class="gx-nav-group" name="gx-sidebar-sections">
+                <summary title="Mon espace" aria-label="Mon espace" class="gx-nav-item cursor-pointer">
+                    <span class="shrink-0" data-icon="user"></span><span class="gx-hide-collapsed">Mon espace</span>
+                    <span class="gx-hide-collapsed ml-auto" data-icon="chevronRight"></span>
+                </summary>
+                <div><button type="button" class="gx-nav-item" data-page="history" data-nav="history" title="Historique">
+                <span class="shrink-0" data-icon="clock"></span><span class="gx-hide-collapsed">Historique</span>
+            </button>
+            <button type="button" class="gx-nav-item hidden" data-page="social" data-nav="social" title="Abonnements et partages">
+                <span class="shrink-0" data-icon="layers"></span><span class="gx-hide-collapsed">Abonnements</span>
+            </button>
+            <button type="button" class="gx-nav-item hidden" data-page="moderation" data-nav="moderation" title="Administration">
+                <span class="shrink-0" data-icon="alert"></span><span class="gx-hide-collapsed">Administration</span>
+            </button>
+            <button type="button" class="gx-nav-item" data-page="settings" data-nav="settings" title="Affichage">
+                <span class="shrink-0" data-icon="sliders"></span><span class="gx-hide-collapsed">Affichage</span>
+            </button></div>
+            </details>
         </nav>
 
         <!-- Pied de la barre latérale : compte utilisateur + préférences -->
@@ -131,6 +159,13 @@
                     <div id="home-latest" class="mt-5 gx-grid"></div>
                 </div>
 
+                <section id="home-trends" hidden class="mx-auto mt-10 max-w-5xl">
+                    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-base font-semibold">Tendances de la semaine</h2>
+                        <button data-page="trends" class="gx-btn gx-btn-ghost">Tous les classements</button>
+                    </div>
+                    <div class="gx-grid"></div>
+                </section>
                 <section id="home-recent" hidden class="mx-auto mt-10 max-w-5xl">
                     <div class="mb-4 flex items-center justify-between gap-2">
                         <h2 class="text-base font-semibold">Récemment consultés</h2>

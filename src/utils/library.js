@@ -108,6 +108,7 @@ export function recordVisit(key) {
   // Les listes sont recalculées à leur réouverture, sans reconstruire la fiche active.
   state.recent = [key, ...state.recent.filter(x => x !== key)].slice(0, 100);
   save();
+  document.dispatchEvent(new Event('gx:visit'));
 }
 
 function updateButton(button) {

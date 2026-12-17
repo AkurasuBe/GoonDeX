@@ -48,10 +48,14 @@ export function createGlobalSearch({ input, resultsEl, entities, getItems, onOpe
     }
 
     const found = [];
-    scan: for (const entity of entities) {
+    for (const entity of entities) {
+      const video = entity.key === 'videos';
+      if (!video && found.length >= MAX_RESULTS) continue;
       for (const item of getItems(entity.key)) {
-        if (matches(item, query)) found.push({ entity, item });
-        if (found.length === MAX_RESULTS) break scan;
+        if (!matches(item, query)) continue;
+        if (video && found.length === MAX_RESULTS) found.pop();
+        found.push({ entity, item });
+        if (found.length === MAX_RESULTS) break;
       }
     }
     resultsEl.classList.remove('hidden');

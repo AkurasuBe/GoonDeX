@@ -11,7 +11,7 @@ const MAX_TAGS = 3;
  */
 export function createCard(entity, item, index, onOpen, preview = false) {
   const card = document.createElement('article');
-  card.className = 'group relative cursor-pointer';
+  card.className = 'gx-card group relative cursor-pointer';
   const tags = normalizeTags(item.tags);
   const visibleTags = tags.slice(0, MAX_TAGS);
   const extraTags = tags.length - visibleTags.length;
@@ -41,7 +41,7 @@ export function createCard(entity, item, index, onOpen, preview = false) {
 
         ${
           rating > 0
-            ? `<div class="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-md border border-line bg-[#070709]/80 px-1.5 py-1 backdrop-blur-sm">
+            ? `<div class="gx-card-rating absolute right-2.5 top-2.5 flex items-center gap-1 rounded-md border border-line bg-[#070709]/80 px-1.5 py-1 backdrop-blur-sm">
                  <span class="text-accent">${icon('star', 'h-3 w-3', { fill: 'currentColor', strokeWidth: 1 })}</span>
                  <span class="text-[10px] font-semibold text-fg">${rating}</span>
                </div>`
@@ -61,7 +61,7 @@ export function createCard(entity, item, index, onOpen, preview = false) {
 
       <div class="space-y-2.5 p-3.5">
         <h3 class="line-clamp-2 text-[13px] font-medium leading-snug text-fg transition-colors duration-200 group-hover:text-accent-hover">${escapeHtml(item.name)}</h3>
-        <div class="flex flex-wrap items-center gap-1">${tagsHtml}</div>
+        <div class="gx-card-tags flex flex-wrap items-center gap-1">${tagsHtml}</div>
         <div class="flex items-center gap-1.5 pt-2.5 text-[10px] uppercase tracking-wider text-muted">
           <span class="shrink-0 text-muted/70">${icon(entity.linkIcon, 'h-3 w-3')}</span>
           <span class="truncate">${linkLabel}</span>

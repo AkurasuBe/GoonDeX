@@ -25,11 +25,15 @@ export const entityService = {
     return supabase.from(table).insert([item]);
   },
 
-  async update(table, originalName, data) {
-    return supabase.from(table).update(data).eq('name', originalName);
+  async update(table, item, data) {
+    let query = supabase.from(table).update(data).eq('name', item.name);
+    if (item.id != null) query = query.eq('id', item.id);
+    return query.select('name').single();
   },
 
-  async remove(table, name) {
-    return supabase.from(table).delete().eq('name', name);
+  async remove(table, item) {
+    return supabase.rpc('gx_delete_entry', {
+      p_category: table, p_id: item.id == null ? null : String(item.id), p_name: item.name,
+    });
   },
 };
