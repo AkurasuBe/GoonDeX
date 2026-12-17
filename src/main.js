@@ -1,7 +1,12 @@
+import { initVideos } from './components/Videos.js';
+import { initLibrary, recordVisit, keyFor } from './utils/library.js';
+import { initShelves } from './components/Library.js';
+import { initDiscovery } from './components/Discovery.js';
+let shelves;
 import './style.css';
 import { ENTITIES, DELETE_PASSWORD } from './config/entities.js';
 import { entityService } from './services/supabaseClient.js';
-import { registerPage, switchPage, startRouter, goBack } from './utils/router.js';
+import { registerPage, registerLazyPage, switchPage, startRouter, goBack } from './utils/router.js';
 import { hydrateIcons } from './utils/icons.js';
 import { normalizeTags, escapeHtml } from './utils/dom.js';
 import { initImageFallback } from './utils/imageFallback.js';
@@ -402,6 +407,7 @@ function loadEntity(entity, force = false) {
       }
       dashboard.setLoading(activeLoads > 0);
       dashboard.refresh();
+      if (!activeLoads) shelves?.render();
     }
   });
   pending.set(key, task);
@@ -452,22 +458,24 @@ async function deleteItem(entity, item) {
 function buildEntity(entity) {
   store[entity.key] = [];
 
-  const getAllTags = () => [...new Set(store[entity.key].flatMap((i) => i.tags || []))].sort();
-
-  const addForm = createEntityForm({
-    entity,
-    mode: 'add',
-    getAllTags,
-    onSubmit: (data) => submitNew(entity, data),
-  });
-
-  const editForm = createEntityForm({
-    entity,
-    mode: 'edit',
-    getAllTags,
-    onCancel: () => goBack(`${entity.key}-search`),
-    onSubmit: (data) => submitEdit(entity, data),
-  });
+  let source;
+  let tags;
+  function getAllTags() {
+    if (source !== store[entity.key]) {
+      source = store[entity.key];
+      tags = [...new Set(source.flatMap(item => item.tags))].sort();
+    }
+    return tags;
+  }
+  let addForm;
+  let editForm;
+  registerLazyPage(`${entity.key}-add`, () => {
+    addForm = createEntityForm({
+      entity, mode: 'add', getAllTags,
+      onSubmit: data => submitNew(entity, data),
+    });
+    return addForm.section;
+  }, () => addForm.refresh());
 
   const searchPage = createSearchPage({
     entity,
@@ -485,9 +493,10 @@ function buildEntity(entity) {
     onDelete: (item) => deleteItem(entity, item),
   });
   for (const mode of ['edit', 'detail']) {
-    const view = mode === 'edit' ? editForm : detailPage;
-    registerPage(`${entity.key}-${mode}`, async (id) => {
+    const show = async (id) => {
+      const view = mode === 'edit' ? editForm : detailPage;
       if (!loadedAt.has(entity.key)) await loadEntity(entity);
+      await initAuth();
       if (view.section.classList.contains('hidden') || history.state?.item !== id) return;
       const index = store[entity.key].findIndex(item => String(item.id ?? item.name) === id);
       if (index < 0) {
@@ -495,25 +504,35 @@ function buildEntity(entity) {
         switchPage(`${entity.key}-search`, null, true);
       } else if (mode === 'detail') {
         detailPage.open(index);
+        const item = store[entity.key][index];
+        recordVisit(keyFor(entity, item));
+        shelves.decorate(view.section, entity, item);
       } else {
         const item = store[entity.key][index];
         editTargets[entity.key] = item.name;
         if (editForm.item !== item) editForm.fill(item);
         editForm.item = item;
       }
-    });
+    };
+    if (mode === 'detail') registerPage(`${entity.key}-detail`, show);
+    else registerLazyPage(`${entity.key}-edit`, () => {
+      editForm = createEntityForm({
+        entity, mode: 'edit', getAllTags,
+        onCancel: () => goBack(`${entity.key}-search`),
+        onSubmit: data => submitEdit(entity, data),
+      });
+      return editForm.section;
+    }, show);
   }
 
-  document
-    .getElementById('app-main')
-    .append(searchPage.section, detailPage.section, addForm.section, editForm.section);
+  document.getElementById('app-main').append(searchPage.section, detailPage.section);
 
   registerPage(`${entity.key}-search`, () => {
     const task = loadEntity(entity);
     searchPage.show();
     if (!loadedAt.has(entity.key)) return task;
   });
-  registerPage(`${entity.key}-add`, () => addForm.refresh());
+
 }
 
 /** Recherche globale : header (toutes pages) + accueil. */
@@ -538,6 +557,34 @@ function initGlobalSearch() {
 }
 
 function initPageControls() {
+  const privacy = document.getElementById('gx-discreet');
+  function discreet(on) {
+    conceal();
+    document.documentElement.classList.toggle('gx-discreet', on);
+    privacy.setAttribute('aria-pressed', String(on));
+    localStorage.setItem('gx-discreet', String(on));
+  }
+  discreet(localStorage.getItem('gx-discreet') === 'true');
+  privacy.onclick = () => discreet(privacy.getAttribute('aria-pressed') !== 'true');
+  document.addEventListener('keydown', e => {
+    if (e.key?.toLowerCase() === 'd' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey &&
+        !e.target.closest?.('input,textarea,select,[contenteditable]')) privacy.click();
+  });
+  function conceal() {
+    document.querySelectorAll('[data-unblur]').forEach(el => el.removeAttribute('data-unblur'));
+  }
+  document.addEventListener('gx:navigate', conceal);
+  document.addEventListener('visibilitychange', conceal);
+  document.addEventListener('click', event => {
+    if (!document.documentElement.classList.contains('gx-discreet') || !matchMedia('(hover: none)').matches) return;
+    const target = event.target.closest?.('article,[data-frame],[data-reveal],[data-latest],#lightbox-inner');
+    const revealed = target?.hasAttribute('data-unblur');
+    conceal();
+    if (!target || revealed || event.target.closest('[data-favorite],#lightbox-close,#lightbox-next,#lightbox-prev')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    target.setAttribute('data-unblur', '');
+  }, true);
   const up = document.getElementById('gx-up');
   up.onclick = () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   window.addEventListener('scroll', () => up.classList.toggle('hidden', scrollY < 700), { passive: true });
@@ -569,7 +616,9 @@ function init() {
   initLightbox();
   authModal = initAuthModal();
   initAccount();
-  initAuth();
+  initLibrary();
+  initVideos();
+  const authReady = initAuth();
   dashboard = createHomeDashboard({
     entities: ENTITIES,
     getItems: (key) => store[key] || [],
@@ -579,8 +628,12 @@ function init() {
   initAddMenu();
   ENTITIES.forEach(buildEntity);
   initGlobalSearch();
+  const ready = () => Promise.all([authReady, ...pending.values()]);
+  shelves = initShelves({ entities: ENTITIES, getItems: key => store[key], open: openEntityItem, ready });
+  initDiscovery({ entities: ENTITIES, entries: shelves.entries, open: openEntityItem, ready });
   let visitedHome = Boolean(location.hash);
   registerPage('home', () => {
+    shelves.render();
     if (visitedHome) dashboard.refreshLeaderboard();
     visitedHome = true;
     const tasks = ENTITIES.map(entity => loadEntity(entity));

@@ -18,22 +18,31 @@ export function galleryImage(frame, urls, initial, changed) {
   let index = initial;
   let request = 0;
   let image = frame.querySelector('[data-zoom]');
+  const neighbors = new Map();
   function preload() {
     if (navigator.connection?.saveData) return;
-    for (const delta of new Set([1, urls.length - 1])) {
+    const wanted = new Set([(index + 1) % urls.length, (index + urls.length - 1) % urls.length]);
+    for (const i of neighbors.keys()) if (!wanted.has(i)) neighbors.delete(i);
+    for (const i of wanted) {
+      if (neighbors.has(i)) continue;
       const neighbor = new Image();
-      neighbor.src = urls[(index + delta) % urls.length];
+      neighbor.fetchPriority = 'low';
+      neighbor.decoding = 'async';
+      neighbor.src = urls[i];
+      neighbors.set(i, neighbor);
     }
   }
   preload();
   return (delta, target) => {
     const version = ++request;
     index = target ?? (index + delta + urls.length) % urls.length;
-    const next = new Image();
+    const next = neighbors.get(index) || new Image();
+    neighbors.delete(index);
+    next.fetchPriority = 'high';
     next.alt = image.alt;
     next.className = image.className;
     next.dataset.zoom = '';
-    next.addEventListener('load', () => {
+    function present() {
       if (request !== version || !frame.isConnected) return;
       const previous = image;
       image = next;
@@ -48,8 +57,10 @@ export function galleryImage(frame, urls, initial, changed) {
       }
       changed(index);
       preload();
-    }, { once: true });
-    next.src = urls[index];
+    }
+    if (!next.hasAttribute('src')) next.src = urls[index];
     watchImage(next);
+    if (next.complete && next.naturalWidth) present();
+    else next.addEventListener('load', present, { once: true });
   };
 }

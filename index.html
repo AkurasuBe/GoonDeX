@@ -8,8 +8,8 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/png" href="./favicon.png?v=2" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <link rel="icon" type="image/png" href="./favicon-web.png" />
 </head>
 <body class="min-h-screen bg-night font-sans text-fg antialiased selection:bg-accent/30 selection:text-white">
 
@@ -20,7 +20,7 @@
     <aside id="app-sidebar" class="gx-sidebar fixed inset-y-0 left-0 z-40 flex -translate-x-full flex-col bg-surface shadow-[8px_0_30px_-14px_rgba(0,0,0,0.95)] lg:translate-x-0">
         <div class="gx-sidebar-head flex h-16 shrink-0 items-center gap-2.5 px-4">
             <button id="gx-sidebar-toggle" type="button" class="flex shrink-0 items-center justify-center rounded-lg p-1 transition-colors duration-200 hover:bg-elevated" aria-label="Déplier le panneau" title="Déplier le panneau">
-                <img src="./favicon.png" alt="GOON-DEX" decoding="async" data-no-fallback class="h-9 w-auto max-w-full object-contain">
+                <img src="./favicon-web.png" width="128" height="128" alt="GOON-DEX" decoding="async" data-no-fallback class="h-9 w-auto max-w-full object-contain">
             </button>
             <span class="gx-sidebar-wordmark text-lg font-semibold tracking-tight text-fg">Goon<span class="text-accent">DeX</span></span>
         </div>
@@ -33,9 +33,21 @@
                 <span class="shrink-0" data-icon="home" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Accueil</span>
             </button>
 
+            <button type="button" class="gx-nav-item" data-page="discover" data-nav="discover" title="Découverte">
+                <span class="shrink-0" data-icon="compass"></span><span class="gx-hide-collapsed">Découverte</span>
+            </button>
+            <button type="button" class="gx-nav-item" data-page="favorites" data-nav="favorites" title="Favoris">
+                <span class="shrink-0" data-icon="heart"></span><span class="gx-hide-collapsed">Favoris</span>
+            </button>
+            <button type="button" class="gx-nav-item" data-page="history" data-nav="history" title="Historique">
+                <span class="shrink-0" data-icon="clock"></span><span class="gx-hide-collapsed">Historique</span>
+            </button>
             <p class="gx-nav-label gx-hide-collapsed mt-5">Collections</p>
             <button type="button" data-page="artists-search" data-nav="artists-search" class="gx-nav-item" title="Artistes">
                 <span class="shrink-0" data-icon="palette" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Artistes</span>
+            </button>
+            <button type="button" class="gx-nav-item" data-page="videos" data-nav="videos" title="Vidéos">
+                <span class="shrink-0" data-icon="play"></span><span class="gx-hide-collapsed">Vidéos</span>
             </button>
             <button type="button" data-page="manhwas-search" data-nav="manhwas-search" class="gx-nav-item" title="Manhwas">
                 <span class="shrink-0" data-icon="book" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Manhwas</span>
@@ -65,8 +77,9 @@
             <div class="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
                 <button id="gx-drawer-open" aria-expanded="false" aria-controls="app-sidebar" type="button" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line text-muted transition-colors duration-200 hover:border-accent/60 hover:text-fg lg:hidden" aria-label="Ouvrir le menu" data-icon="menu" data-icon-class="h-5 w-5"></button>
 
-                <img src="./logo.png" alt="GOON-DEX" decoding="async" data-no-fallback class="h-7 w-auto max-w-[22vw] object-contain sm:max-w-[130px] lg:hidden">
+                <img src="./logo-web.png" width="570" height="192" alt="GOON-DEX" decoding="async" data-no-fallback class="h-7 w-auto max-w-[22vw] max-[420px]:hidden object-contain sm:max-w-[130px] lg:hidden">
 
+                <button id="gx-discreet" type="button" class="gx-btn gx-btn-ghost h-11 w-11 shrink-0 !p-0" aria-label="Mode discret" aria-pressed="false" title="Mode discret (D)" data-icon="discreet"></button>
                 <div class="relative ml-auto min-w-0 flex-1 max-w-md">
                     <span data-icon="search" data-icon-class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"></span>
                     <input id="global-search-input" aria-label="Recherche globale" type="text" autocomplete="off" class="gx-input pl-10" placeholder="Rechercher dans tout le répertoire…">
@@ -84,7 +97,7 @@
 
                     <div class="relative">
                         <h1 class="relative flex justify-center">
-                            <img src="./logo.png" alt="GOON-DEX" decoding="async" data-no-fallback class="h-14 w-auto max-w-full object-contain sm:h-16">
+                            <img src="./logo-web.png" width="570" height="192" alt="GOON-DEX" decoding="async" data-no-fallback class="h-14 w-auto max-w-full object-contain sm:h-16">
                         </h1>
                         <p class="mt-3 text-[11px] uppercase tracking-[0.3em] text-muted">Répertoire collector</p>
                         <p class="mx-auto mt-5 max-w-lg text-sm leading-relaxed text-muted">
@@ -104,6 +117,13 @@
 
                 <div id="home-collections" class="mx-auto mt-10 grid max-w-5xl gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
 
+                <section id="home-recent" hidden class="mx-auto mt-10 max-w-5xl">
+                    <div class="mb-4 flex items-center justify-between gap-2">
+                        <h2 class="text-base font-semibold">Récemment consultés</h2>
+                        <button data-page="history" class="gx-btn gx-btn-ghost">Historique</button>
+                    </div>
+                    <div class="gx-grid"></div>
+                </section>
                 <!-- DERNIERS AJOUTS -->
                 <div class="mx-auto mt-14 max-w-5xl">
                     <div class="flex flex-wrap items-center justify-between gap-4">

@@ -144,6 +144,7 @@ export function createHomeDashboard({ entities, getItems, onOpenItem }) {
 
   /** Squelettes affichés pendant la requête Supabase. */
   function renderSkeleton() {
+    latestItems = [];
     latestEl.innerHTML = Array.from({ length: SKELETON_LATEST })
       .map(
         () => `
@@ -159,45 +160,26 @@ export function createHomeDashboard({ entities, getItems, onOpenItem }) {
   }
 
   /* --- 2. Derniers ajouts toutes catégories --- */
-  /** Fusionne les 4 catégories en taguant chaque entrée avec son origine. */
-  function collectAll() {
-    const all = [];
-    entities.forEach((entity) => {
-      const items = getItems(entity.key) || [];
-      items.forEach((item) => all.push({ entity, item }));
-    });
-    return all;
-  }
-
-  /** Horodatage exploitable (ms) ou null si absent/invalide. */
-  function createdTime(item) {
-    const t = Date.parse(item && item.created_at);
-    return Number.isNaN(t) ? null : t;
-  }
-
-  /** Repli de tri : identifiant décroissant (null/valeurs non numériques ignorés). */
-  function idValue(item) {
-    const n = Number(item && item.id);
-    return Number.isNaN(n) ? -Infinity : n;
-  }
-
+  // Ne garder que les quatre meilleures entrées pendant le parcours.
   function renderLatest() {
-    if (loading) {
-      renderSkeleton();
-      return;
+    const latest = [];
+    for (const entity of entities) {
+      for (const item of getItems(entity.key)) {
+        const date = Date.parse(item.created_at);
+        const id = Number(item.id);
+        const candidate = { entity, item, date, id: Number.isNaN(id) ? -Infinity : id };
+        const position = latest.findIndex(other => {
+          if (Number.isFinite(date) && Number.isFinite(other.date) && date !== other.date) return date > other.date;
+          return candidate.id > other.id;
+        });
+        if (position === -1 && latest.length === LATEST_COUNT) continue;
+        latest.splice(position === -1 ? latest.length : position, 0, candidate);
+        if (latest.length > LATEST_COUNT) latest.pop();
+      }
     }
-
-    latestItems = collectAll()
-      .sort((a, b) => {
-        const ta = createdTime(a.item);
-        const tb = createdTime(b.item);
-        // Date de création décroissante quand elle est connue des deux côtés.
-        if (ta !== null && tb !== null && ta !== tb) return tb - ta;
-        // Dates absentes ou identiques : repli sur l'id décroissant.
-        return idValue(b.item) - idValue(a.item);
-      })
-      .slice(0, LATEST_COUNT);
-
+    if (latest.length && latest.length === latestItems.length &&
+        latest.every((entry, i) => entry.item === latestItems[i].item)) return;
+    latestItems = latest;
     if (latestItems.length === 0) {
       latestEl.innerHTML = `
         <div class="col-span-full flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-line bg-surface/50 py-12 text-center">
@@ -240,10 +222,13 @@ export function createHomeDashboard({ entities, getItems, onOpenItem }) {
 
   /* --- 3. Entrée aléatoire --- */
   function openRandom() {
-    const all = collectAll();
-    if (all.length === 0) return;
-    const pick = all[Math.floor(Math.random() * all.length)];
-    onOpenItem(pick.entity, pick.item);
+    const total = entities.reduce((n, entity) => n + getItems(entity.key).length, 0);
+    let index = Math.floor(Math.random() * total);
+    for (const entity of entities) {
+      const items = getItems(entity.key);
+      if (index < items.length) return onOpenItem(entity, items[index]);
+      index -= items.length;
+    }
   }
   if (randomBtn) randomBtn.addEventListener('click', openRandom);
 

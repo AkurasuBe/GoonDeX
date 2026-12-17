@@ -1,9 +1,14 @@
-import { escapeHtml, normalizeTags, searchText } from '../utils/dom.js';
+import { escapeHtml, searchText } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { watchImage } from '../utils/imageFallback.js';
 import { starsHtml } from '../utils/stars.js';
 
 const MAX_RESULTS = 8;
+const index = new WeakMap();
+function matches(item, query) {
+  if (!index.has(item)) index.set(item, searchText([item.name, ...item.tags].join('\n')));
+  return index.get(item).includes(query);
+}
 
 /**
  * Recherche globale : interroge les 4 catégories en mémoire (store déjà chargé
@@ -28,10 +33,6 @@ export function createGlobalSearch({ input, resultsEl, entities, getItems, onOpe
     });
   }
 
-  function matches(item, query) {
-    if (searchText(item.name).includes(query)) return true;
-    return normalizeTags(item.tags).some((tag) => searchText(tag).includes(query));
-  }
 
   function render() {
     const raw = input.value.trim();
@@ -47,14 +48,18 @@ export function createGlobalSearch({ input, resultsEl, entities, getItems, onOpe
     }
 
     const found = [];
-    entities.forEach((entity) => {
-      (getItems(entity.key) || []).forEach((item) => {
+    scan: for (const entity of entities) {
+      for (const item of getItems(entity.key)) {
         if (matches(item, query)) found.push({ entity, item });
-      });
-    });
-
-    items = found.slice(0, MAX_RESULTS);
+        if (found.length === MAX_RESULTS) break scan;
+      }
+    }
     resultsEl.classList.remove('hidden');
+    if (found.length && found.length === items.length && found.every((hit, i) => hit.item === items[i].item)) {
+      resultsEl.querySelectorAll('[data-result]').forEach(btn => btn.classList.remove('bg-accent/15'));
+      return;
+    }
+    items = found;
 
     if (items.length === 0) {
       resultsEl.innerHTML = `

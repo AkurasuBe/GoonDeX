@@ -98,7 +98,7 @@ export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
                   ? 'border-accent opacity-100'
                   : 'border-line opacity-50 hover:opacity-100'
               }">
-                <img loading="lazy" src="${escapeHtml(img)}" alt="" class="h-full w-full object-cover">
+                <img loading="lazy" fetchpriority="low" src="${escapeHtml(img)}" alt="" class="h-full w-full object-cover">
               </button>`
               )
               .join('')}
@@ -147,7 +147,7 @@ export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
               <button type="button" data-next aria-label="Visuel suivant" class="absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-xl border border-line bg-surface text-fg transition-colors hover:border-accent/60 hover:text-accent-hover sm:h-14 sm:w-14">${icon('chevronRight', 'h-7 w-7 sm:h-8 sm:w-8')}</button>
             ` : ''}
             <div data-frame tabindex="0" role="button" aria-label="Agrandir le visuel" class="group relative inline-flex max-h-[85vh] max-w-full items-center justify-center rounded-2xl border border-line bg-surface p-2 sm:p-3">
-              <img data-zoom src="${escapeHtml(currentImg)}" alt="${escapeHtml(item.name)}" class="block h-auto ${total > 1 ? 'max-h-[calc(min(85svh,95vw)-26px)]' : 'max-h-[85vh]'} w-auto max-w-full cursor-zoom-in rounded-xl object-contain transition-transform duration-200 group-hover:scale-[1.01]">
+              <img data-zoom fetchpriority="high" src="${escapeHtml(currentImg)}" alt="${escapeHtml(item.name)}" class="block h-auto ${total > 1 ? 'max-h-[calc(min(85svh,95vw)-26px)]' : 'max-h-[85vh]'} w-auto max-w-full cursor-zoom-in rounded-xl object-contain transition-transform duration-200 group-hover:scale-[1.01]">
 
               ${
                 total > 1

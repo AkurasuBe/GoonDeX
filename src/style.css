@@ -330,11 +330,6 @@
     background: linear-gradient(90deg, transparent, rgba(225, 29, 72, 0.12), transparent);
     animation: gx-shimmer 1.6s infinite;
   }
-
-  /* Apparition douce (pages, grilles filtrées) */
-  .gx-fade {
-    animation: gx-rise 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
 }
 
 /* Accessibilité : neutralise les transitions/animations si l'utilisateur le demande.
@@ -347,9 +342,23 @@
     transition-duration: 0.01ms !important;
   }
   .gx-score,
-  .gx-fade,
   .gx-menu,
   .gx-skeleton::after {
     animation: none;
   }
 }
+
+.gx-favorite[aria-pressed="true"], #gx-discreet[aria-pressed="true"] {
+  @apply border-accent/60 bg-accent/10 text-accent-hover;
+}
+.gx-favorite[aria-pressed="true"] svg { fill: currentColor; }
+.gx-discreet :is(#app-main, #global-search-results, #lightbox-modal) :is(img, video) {
+  filter: blur(26px) brightness(.42);
+  clip-path: inset(0);
+}
+@media (hover: hover) {
+  .gx-discreet :is(article, [data-frame], [data-thumb], [data-latest], [data-result], #lightbox-inner, [data-reveal]):hover img {
+    filter: none !important;
+  }
+}
+.gx-discreet [data-unblur] img { filter: none !important; }

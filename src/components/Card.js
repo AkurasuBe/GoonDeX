@@ -1,3 +1,4 @@
+import { favoriteButton, keyFor } from '../utils/library.js';
 import { escapeHtml, formatTag, normalizeTags } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { watchImage } from '../utils/imageFallback.js';
@@ -8,19 +9,9 @@ const MAX_TAGS = 3;
  * Carte générique, partagée par les 4 catégories.
  * Remplace createArtistCard / createManhwaCard / createDoujinshiCard / createCosplayeuseCard.
  */
-export function createCard(entity, item, index, onOpen) {
+export function createCard(entity, item, index, onOpen, preview = false) {
   const card = document.createElement('article');
   card.className = 'group relative cursor-pointer';
-  card.tabIndex = 0;
-  card.setAttribute('role', 'button');
-  card.setAttribute('aria-label', 'Voir la fiche de ' + item.name);
-  card.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    if (!event.repeat) card.click();
-  });
-  card.addEventListener('click', () => onOpen(index));
-
   const tags = normalizeTags(item.tags);
   const visibleTags = tags.slice(0, MAX_TAGS);
   const extraTags = tags.length - visibleTags.length;
@@ -79,6 +70,14 @@ export function createCard(entity, item, index, onOpen) {
     </div>
   `;
 
+  if (!preview) {
+    const link = document.createElement('button');
+    link.type = 'button';
+    link.className = 'absolute inset-0 rounded-xl';
+    link.setAttribute('aria-label', 'Voir la fiche de ' + item.name);
+    link.onclick = () => onOpen(index);
+    card.firstElementChild.append(link, favoriteButton(keyFor(entity, item), true));
+  }
   watchImage(card.querySelector('img'));
 
   return card;

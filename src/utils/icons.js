@@ -3,6 +3,10 @@
  * Remplace tous les emojis de l'ancienne interface.
  */
 const PATHS = {
+  play: '<rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3Z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6Z"/>',
+  discreet: '<path d="m3 3 18 18M10 5C16 4 20 9 22 12l-3 4M6 6l-4 6q8 11 16 6M10 10a3 3 0 0 0 4 4"/>',
   home: '<path d="M3 10.2 12 3l9 7.2"/><path d="M5.5 9.3V20a1 1 0 0 0 1 1H10v-5.5h4V21h3.5a1 1 0 0 0 1-1V9.3"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',

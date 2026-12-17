@@ -1,3 +1,5 @@
+import { updateGrid } from '../utils/grid.js';
+import { animateEntry } from '../utils/router.js';
 import { searchText } from '../utils/dom.js';
 import { createCard } from './Card.js';
 import { createTagFilter } from './TagFilter.js';
@@ -75,11 +77,30 @@ export function createSearchPage({ entity, getItems, getAllTags, onOpenDetail, o
 
   section.querySelector('[data-add]').addEventListener('click', () => onAdd && onAdd());
 
-  /** Fait rejouer l'animation d'apparition de la grille (changement de filtre). */
-  function animateResults() {
-    results.classList.remove('gx-fade');
-    void results.offsetWidth;
-    results.classList.add('gx-fade');
+  // Le store remplace le tableau à chaque chargement. On ne trie qu'une fois par ordre.
+  let source;
+  let order;
+  let rows;
+  let visible = new Map();
+  const names = new Intl.Collator('fr', { sensitivity: 'base' });
+  function sorted(items) {
+    if (source !== items) {
+      source = items;
+      order = null;
+      rows = items.map((item, index) => ({
+        item, index,
+        text: searchText([item.name, item.description, ...item.tags].join(' ')),
+        recent: Date.parse(item.created_at) || Number(item.id) || 0,
+        rating: Number(item.rating) || 0,
+        images: item.images?.length || 0,
+      }));
+    }
+    if (order !== sort.value) {
+      order = sort.value;
+      rows.sort((a, b) => (order === 'name'
+        ? names.compare(a.item.name, b.item.name) : b[order] - a[order]) || a.index - b.index);
+    }
+    return rows;
   }
 
   const filter = createTagFilter({
@@ -90,7 +111,7 @@ export function createSearchPage({ entity, getItems, getAllTags, onOpenDetail, o
       else selected.add(tag);
       resetResults();
       renderTags();
-      animateResults();
+      animateEntry(results);
     },
   });
 
@@ -126,23 +147,21 @@ export function createSearchPage({ entity, getItems, getAllTags, onOpenDetail, o
     const query = searchText(input.value.trim());
     const items = getItems();
 
-    const filtered = items.map((item, index) => ({ item, index })).filter(({ item }) =>
-      (!query || searchText([item.name, item.description, ...item.tags].join(' ')).includes(query)) &&
-      [...selected].every(tag => item.tags.includes(tag))
-    );
-    const value = item => {
-      if (sort.value === 'rating') return Number(item.rating) || 0;
-      if (sort.value === 'images') return item.images?.length || 0;
-      return Date.parse(item.created_at) || Number(item.id) || 0;
-    };
-    filtered.sort(({ item: a }, { item: b }) => sort.value === 'name'
-      ? a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }) : value(b) - value(a));
+    const tags = [...selected];
+    const ordered = sorted(items);
+    const filtered = query || tags.length ? ordered.filter(row =>
+      (!query || row.text.includes(query)) && tags.every(tag => row.item.tags.includes(tag))
+    ) : ordered;
 
     badge.textContent = `${filtered.length} ${entity.search.counterLabel}${filtered.length > 1 ? 's' : ''}`;
 
-    if (!append) results.innerHTML = '';
-    if (!items.length && retry.onclick) return;
+    if (!items.length && retry.onclick) {
+      visible.clear();
+      results.replaceChildren();
+      return;
+    }
     if (filtered.length === 0) {
+      visible.clear();
       const hasFilter = query || selected.size;
       results.innerHTML = `
         <div class="col-span-full flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-line bg-surface/50 py-16 text-center">
@@ -160,10 +179,18 @@ export function createSearchPage({ entity, getItems, getAllTags, onOpenDetail, o
       return;
     }
 
-    const start = results.childElementCount;
-    filtered.slice(start, limit).forEach(({ item, index }) => {
-      results.appendChild(createCard(entity, item, index, onOpenDetail));
+    const start = append ? results.childElementCount : 0;
+    const next = new Map();
+    const slice = filtered.slice(0, limit);
+    let unchanged = results.childElementCount === slice.length;
+    slice.forEach(({ item, index }, i) => {
+      const card = visible.get(item) || createCard(entity, item, index, onOpenDetail);
+      if (results.children[i] !== card) unchanged = false;
+      next.set(item, card);
     });
+    if (append) results.append(...[...next.values()].slice(start));
+    else if (!unchanged) updateGrid(results, [...next.values()]);
+    visible = next;
     more.classList.toggle('hidden', filtered.length <= limit);
     if (append) results.children[start]?.focus({ preventScroll: true });
   }
@@ -193,7 +220,7 @@ export function createSearchPage({ entity, getItems, getAllTags, onOpenDetail, o
       // la barre de filtres dès que le chargement se termine.
       if (!value) {
         renderTags();
-        animateResults();
+        animateEntry(results);
       }
     },
     refresh() {

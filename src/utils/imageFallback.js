@@ -50,7 +50,7 @@ function preloadFallback() {
  */
 function paintFallbackBackground(img) {
   if (!img) return;
-  img.style.backgroundImage = FALLBACK_BACKGROUND;
+  img.style.backgroundImage = 'var(--gx-placeholder)';
   img.style.backgroundPosition = 'center';
   img.style.backgroundRepeat = 'no-repeat';
   img.style.backgroundSize = 'cover';
@@ -128,9 +128,9 @@ function armWatchdog(img) {
 export function watchImage(img) {
   if (isExcluded(img) || img.dataset.fallbackWatched === '1') return img;
   img.dataset.fallbackWatched = '1';
+  img.decoding = 'async';
 
-  // Fond de base : visible tant que la vraie image n'est pas chargée.
-  paintFallbackBackground(img);
+  if (!img.complete || !img.naturalWidth) paintFallbackBackground(img);
 
   img.addEventListener('error', () => applyFallback(img), true);
 
@@ -164,6 +164,7 @@ export function watchImage(img) {
  * de secours est également peint sur les images présentes au chargement.
  */
 export function initImageFallback() {
+  document.documentElement.style.setProperty('--gx-placeholder', FALLBACK_BACKGROUND);
   preloadFallback();
   window.addEventListener(
     'error',

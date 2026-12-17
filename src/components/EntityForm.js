@@ -126,6 +126,8 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
   const strip = form.querySelector('[data-strip]');
   const card = form.querySelector('[data-card]');
   let timer;
+  let previousFields = [];
+  let previousUrls = [];
   function refresh() {
     clearTimeout(timer);
     const fields = [...form.querySelectorAll('[data-primary],[data-extra-image]')];
@@ -135,16 +137,25 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
       catch { return false; }
     };
     preview.classList.toggle('hidden', !urls.some(Boolean));
-    strip.replaceChildren();
     card.replaceChildren();
-    if (!urls.some(Boolean)) return;
+    if (!urls.some(Boolean)) {
+      strip.replaceChildren();
+      previousFields = [];
+      previousUrls = [];
+      return;
+    }
     const item = {
       name: form.querySelector('[data-name]').value || 'Sans titre',
       rating: Number(form.querySelector('[data-rating]').value),
       tags, images: [valid(urls[0]) ? urls[0] : entity.placeholderImage, ...urls.slice(1).filter(valid)],
       links: [...form.querySelectorAll('[data-link-name]')].filter(el => el.value).map(el => ({ name: el.value })),
     };
-    card.append(createCard(entity, item, 0, () => {}));
+    card.append(createCard(entity, item, 0, () => {}, true));
+    if (fields.length === previousFields.length &&
+        fields.every((field, i) => field === previousFields[i] && urls[i] === previousUrls[i])) return;
+    previousFields = fields;
+    previousUrls = urls;
+    strip.replaceChildren();
     urls.forEach((url, i) => {
       const tile = document.createElement('div');
       tile.className = 'w-24 space-y-1 text-center text-xs text-muted';
@@ -158,6 +169,8 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
         img.className = 'h-24 w-full object-cover';
         img.dataset.noFallback = '';
         img.alt = '';
+        img.decoding = 'async';
+        img.loading = 'lazy';
         img.onerror = () => { box.textContent = 'Inaccessible'; };
         img.src = url;
         box.replaceChildren(img);
@@ -184,11 +197,15 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
     clearTimeout(timer);
     timer = setTimeout(refresh, 300);
   }
-  form.addEventListener('input', schedulePreview);
+  form.addEventListener('input', event => {
+    if (event.target.matches('[data-name],[data-primary],[data-extra-image],[data-link-name]')) schedulePreview();
+  });
   form.addEventListener('click', event => {
     if (event.target.closest('[data-stars], [data-selected-tags], [data-tag-dropdown], [data-add-image], .remove-row')) schedulePreview();
   }, true);
-  form.querySelector('[data-tag-input]').addEventListener('keydown', schedulePreview);
+  form.querySelector('[data-tag-input]').addEventListener('keydown', event => {
+    if (event.key === 'Enter') schedulePreview();
+  });
   form.querySelectorAll('label').forEach((label, i) => {
     const field = label.parentElement.querySelector('input:not([type=hidden]), textarea');
     if (field && !field.closest('[data-links], [data-images]')) {
