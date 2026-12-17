@@ -246,10 +246,10 @@
     @apply bg-accent text-white hover:bg-accent-hover hover:shadow-glow;
   }
   .gx-btn-ghost {
-    @apply border border-line bg-surface text-muted hover:border-accent/70 hover:text-fg;
+    @apply border border-line bg-surface text-muted hover:border-accent/60 hover:text-fg;
   }
   .gx-btn-danger {
-    @apply border border-line bg-surface text-muted hover:border-accent/70 hover:bg-accent/10 hover:text-accent-hover;
+    @apply border border-line bg-surface text-muted hover:border-accent/60 hover:bg-accent/10 hover:text-accent-hover;
   }
 
   /* Puces & filtres */
@@ -257,10 +257,10 @@
     @apply inline-flex items-center gap-1.5 rounded-md border border-line bg-elevated px-2 py-1 text-[10px] font-medium tracking-wide text-muted;
   }
   .gx-chip-accent {
-    @apply inline-flex items-center gap-1.5 rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-[10px] font-medium tracking-wide text-accent-hover;
+    @apply inline-flex items-center gap-1.5 rounded-md border border-line bg-accent/10 px-2 py-1 text-[10px] font-medium tracking-wide text-accent-hover;
   }
   .gx-chip-toggle {
-    @apply inline-flex items-center gap-1.5 rounded-md border border-line bg-elevated px-2.5 py-1.5 text-[11px] font-medium text-muted transition-all duration-200 hover:border-accent/70 hover:text-fg;
+    @apply inline-flex items-center gap-1.5 rounded-md border border-line bg-elevated px-2.5 py-1.5 text-[11px] font-medium text-muted transition-all duration-200 hover:border-accent/60 hover:text-fg;
   }
   .gx-chip-toggle.is-active {
     @apply border-accent/60 bg-accent/15 text-fg;

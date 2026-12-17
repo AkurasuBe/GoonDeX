@@ -16,8 +16,9 @@ export default {
         surface: '#120A0D',
         /* Surfaces élevées : survols et puces teintés de crimson */
         elevated: 'rgba(225, 29, 72, 0.12)',
-        /* Bordures : rouge crimson très sombre (≈ #E11D48/22) */
-        line: 'rgba(225, 29, 72, 0.22)',
+        /* Bordures au repos : gris quasi invisible (le rouge est réservé au
+           survol / focus). */
+        line: 'rgba(255, 255, 255, 0.06)',
         /* Accent unique : rouge crimson */
         accent: {
           DEFAULT: '#E11D48',

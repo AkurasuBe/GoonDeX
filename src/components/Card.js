@@ -30,7 +30,7 @@ export function createCard(entity, item, index, onOpen) {
   const linkLabel = item.links && item.links.length > 0 ? escapeHtml(item.links[0].name) : 'Aucun lien';
 
   card.innerHTML = `
-    <div class="relative overflow-hidden rounded-xl border border-line bg-surface transition-all duration-300 group-hover:-translate-y-1 group-hover:border-accent/70 group-hover:bg-accent/5 group-hover:shadow-lift">
+    <div class="relative overflow-hidden rounded-xl border border-line bg-surface transition-all duration-300 group-hover:-translate-y-1 group-hover:border-accent/60 group-hover:bg-accent/5 group-hover:shadow-lift">
       <div class="relative aspect-[5/7] overflow-hidden bg-night">
         <img
           src="${escapeHtml(cover)}"
@@ -63,7 +63,7 @@ export function createCard(entity, item, index, onOpen) {
       <div class="space-y-2.5 p-3.5">
         <h3 class="line-clamp-2 text-[13px] font-medium leading-snug text-fg transition-colors duration-300 group-hover:text-accent-hover">${escapeHtml(item.name)}</h3>
         <div class="flex flex-wrap items-center gap-1">${tagsHtml}</div>
-        <div class="flex items-center gap-1.5 border-t border-line pt-2.5 text-[10px] uppercase tracking-wider text-muted">
+        <div class="flex items-center gap-1.5 pt-2.5 text-[10px] uppercase tracking-wider text-muted">
           <span class="shrink-0 text-muted/70">${icon(entity.linkIcon, 'h-3 w-3')}</span>
           <span class="truncate">${linkLabel}</span>
         </div>
