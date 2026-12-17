@@ -1,4 +1,4 @@
-import { escapeHtml, normalizeTags } from '../utils/dom.js';
+import { escapeHtml, normalizeTags, searchText } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { watchImage } from '../utils/imageFallback.js';
 import { starsHtml } from '../utils/stars.js';
@@ -14,15 +14,30 @@ export function createGlobalSearch({ input, resultsEl, entities, getItems, onOpe
   if (!input || !resultsEl) return { refresh() {} };
 
   let items = [];
+  let active = -1;
+  input.type = 'search';
+  input.setAttribute('aria-label', 'Rechercher dans toutes les collections');
+  input.setAttribute('aria-controls', resultsEl.id);
+  if (input.id === 'global-search-input') {
+    document.addEventListener('keydown', e => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('[aria-modal=true]:not([inert])')
+          || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+      e.preventDefault();
+      input.focus();
+      input.select();
+    });
+  }
 
   function matches(item, query) {
-    if (String(item.name || '').toLowerCase().includes(query)) return true;
-    return normalizeTags(item.tags).some((tag) => tag.toLowerCase().includes(query));
+    if (searchText(item.name).includes(query)) return true;
+    return normalizeTags(item.tags).some((tag) => searchText(tag).includes(query));
   }
 
   function render() {
     const raw = input.value.trim();
-    const query = raw.toLowerCase();
+    const query = searchText(raw);
+    active = -1;
+    input.removeAttribute('aria-activedescendant');
 
     if (!query) {
       items = [];
@@ -54,7 +69,7 @@ export function createGlobalSearch({ input, resultsEl, entities, getItems, onOpe
         ${items
           .map(
             ({ entity, item }, i) => `
-          <button type="button" data-result="${i}" class="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors duration-200 hover:bg-accent/10">
+          <button type="button" id="${resultsEl.id}-${i}" data-result="${i}" class="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors duration-200 hover:bg-accent/10">
             <span class="h-11 w-8 shrink-0 overflow-hidden rounded-md border border-line bg-night">
               <img src="${escapeHtml((item.images && item.images[0]) || entity.placeholderImage)}" alt="" class="h-full w-full object-cover">
             </span>
@@ -87,9 +102,21 @@ export function createGlobalSearch({ input, resultsEl, entities, getItems, onOpe
   input.addEventListener('input', render);
   input.addEventListener('focus', render);
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && items.length > 0) {
+    if (resultsEl.classList.contains('hidden')) return;
+    if (items.length && ['ArrowDown', 'ArrowUp'].includes(e.key)) {
       e.preventDefault();
-      onOpenItem(items[0].entity, items[0].item);
+      active = e.key === 'ArrowDown' ? (active + 1) % items.length : active <= 0 ? items.length - 1 : active - 1;
+      resultsEl.querySelectorAll('[data-result]').forEach((btn, i) => {
+        btn.classList.toggle('bg-accent/15', i === active);
+        if (i === active) {
+          input.setAttribute('aria-activedescendant', btn.id);
+          btn.scrollIntoView({ block: 'nearest' });
+        }
+      });
+    } else if (e.key === 'Enter' && items.length > 0) {
+      e.preventDefault();
+      const entry = items[Math.max(active, 0)];
+      onOpenItem(entry.entity, entry.item);
       resultsEl.classList.add('hidden');
       input.blur();
     } else if (e.key === 'Escape') {
@@ -98,6 +125,7 @@ export function createGlobalSearch({ input, resultsEl, entities, getItems, onOpe
     }
   });
 
+  document.addEventListener('gx:navigate', () => resultsEl.classList.add('hidden'));
   document.addEventListener('click', (e) => {
     const target = e.target instanceof Node ? e.target : null;
     if (target && !input.contains(target) && !resultsEl.contains(target)) {
@@ -105,5 +133,5 @@ export function createGlobalSearch({ input, resultsEl, entities, getItems, onOpe
     }
   });
 
-  return { refresh: render };
+  return { refresh() { if (document.activeElement === input) render(); } };
 }

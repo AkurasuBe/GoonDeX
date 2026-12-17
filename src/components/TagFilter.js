@@ -15,13 +15,13 @@ export function createTagFilter({ container, onSelect }) {
 
   return {
     render(allTags, selected) {
-      let html = `<button type="button" data-tag="__all__" class="gx-chip-toggle ${
-        selected === null ? 'is-active' : ''
+      let html = `<button type="button" data-tag="__all__" aria-pressed="${!selected.size}" class="gx-chip-toggle ${
+        !selected.size ? 'is-active' : ''
       }">${icon('filter', 'h-3 w-3')}<span>Tous</span></button>`;
 
       allTags.forEach((tag) => {
-        html += `<button type="button" data-tag="${escapeHtml(tag)}" class="gx-chip-toggle ${
-          selected === tag ? 'is-active' : ''
+        html += `<button type="button" data-tag="${escapeHtml(tag)}" aria-pressed="${selected.has(tag)}" class="gx-chip-toggle ${
+          selected.has(tag) ? 'is-active' : ''
         }">${escapeHtml(formatTag(tag))}</button>`;
       });
 

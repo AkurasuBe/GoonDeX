@@ -39,3 +39,7 @@ export function normalizeTags(value) {
 export function formatTag(tag) {
   return String(tag ?? '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
 }
+
+export function searchText(value) {
+  return String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}

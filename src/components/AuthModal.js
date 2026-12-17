@@ -1,3 +1,4 @@
+import { dialogFocus } from '../utils/dialog.js';
 /**
  * Modale de connexion / inscription par pseudo + mot de passe.
  * L'email n'est jamais demandé à l'utilisateur (voir utils/auth.js).
@@ -46,6 +47,7 @@ export function initAuthModal() {
     errorEl.classList.remove('hidden');
   }
 
+  const focus = dialogFocus(modal, usernameInput, close);
   function open(next = 'signin', cb = null) {
     mode = next;
     onSuccess = cb;
@@ -54,10 +56,11 @@ export function initAuthModal() {
     render();
     modal.classList.remove('opacity-0', 'pointer-events-none');
     modal.classList.add('opacity-100', 'pointer-events-auto');
-    setTimeout(() => usernameInput.focus(), 60);
+    focus.open();
   }
 
   function close() {
+    focus.close();
     modal.classList.add('opacity-0', 'pointer-events-none');
     modal.classList.remove('opacity-100', 'pointer-events-auto');
   }

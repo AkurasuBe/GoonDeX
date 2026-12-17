@@ -1,7 +1,7 @@
 import './style.css';
 import { ENTITIES, DELETE_PASSWORD } from './config/entities.js';
 import { entityService } from './services/supabaseClient.js';
-import { registerPage, switchPage } from './utils/router.js';
+import { registerPage, switchPage, startRouter, goBack } from './utils/router.js';
 import { hydrateIcons } from './utils/icons.js';
 import { normalizeTags, escapeHtml } from './utils/dom.js';
 import { initImageFallback } from './utils/imageFallback.js';
@@ -19,7 +19,9 @@ import { createGlobalSearch } from './components/GlobalSearch.js';
 const store = {};
 const editTargets = {};
 const searchPages = {};
-const detailPages = {};
+const loadedAt = new Map();
+const pending = new Map();
+const searches = [];
 let dashboard = null;
 
 /** Nombre de requêtes Supabase en cours (pilote les squelettes de l'accueil). */
@@ -56,7 +58,7 @@ function initSidebar() {
   function syncToggleLabel() {
     if (!toggle) return;
     const isCollapsed = root.dataset.sidebar === 'collapsed';
-    const label = isCollapsed ? 'Déplier le panneau' : 'Replier le panneau';
+    const label = window.innerWidth < 1024 ? 'Fermer le menu' : isCollapsed ? 'Déplier le panneau' : 'Replier le panneau';
     toggle.setAttribute('title', label);
     toggle.setAttribute('aria-label', label);
   }
@@ -68,18 +70,40 @@ function initSidebar() {
   }
 
   syncToggleLabel();
-  if (toggle) toggle.addEventListener('click', () => setCollapsed(root.dataset.sidebar !== 'collapsed'));
+  toggle.addEventListener('click', () => {
+    if (desktop.matches) setCollapsed(root.dataset.sidebar !== 'collapsed');
+    else {
+      closeDrawer();
+      drawerOpen.focus();
+    }
+  });
 
   // Tiroir repliable sur mobile.
+  const desktop = window.matchMedia('(min-width: 1024px)');
   const openDrawer = () => {
+    sidebar.inert = false;
+    drawerOpen.setAttribute('aria-expanded', 'true');
+    toggle.focus({ preventScroll: true });
     if (sidebar) sidebar.classList.remove('-translate-x-full');
     if (overlay) overlay.classList.remove('hidden');
   };
   const closeDrawer = () => {
+    sidebar.inert = !desktop.matches;
+    drawerOpen.setAttribute('aria-expanded', 'false');
     if (sidebar) sidebar.classList.add('-translate-x-full');
     if (overlay) overlay.classList.add('hidden');
   };
-  if (drawerOpen) drawerOpen.addEventListener('click', openDrawer);
+  closeDrawer();
+  desktop.addEventListener('change', closeDrawer);
+  document.addEventListener('gx:navigate', closeDrawer);
+  desktop.addEventListener('change', syncToggleLabel);
+  drawerOpen.addEventListener('click', openDrawer);
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || overlay.classList.contains('hidden')) return;
+    if (sidebar.querySelector('[aria-expanded="true"]') || document.querySelector('#auth-modal:not(.opacity-0)')) return;
+    closeDrawer();
+    drawerOpen.focus();
+  });
   if (overlay) overlay.addEventListener('click', closeDrawer);
 
   // Referme le tiroir après une navigation (mobile uniquement).
@@ -248,18 +272,21 @@ function initAccount() {
     if (user) {
       const username = (profile && profile.username) || user.username || 'Utilisateur';
       accountEl.innerHTML = `
-        <div class="gx-account-btn !cursor-default" title="${escapeHtml(username)}">
+        <div data-user tabindex="0" class="gx-account-btn !cursor-default" title="${escapeHtml(username)} · Fapometer ${profile?.fap_count ?? '—'}">
           <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[11px] font-semibold text-accent-hover">${escapeHtml(
             username.slice(0, 1).toUpperCase()
           )}</span>
-          <span class="gx-hide-collapsed truncate">${escapeHtml(username)}</span>
+          <span class="gx-hide-collapsed min-w-0">
+            <span class="block truncate">${escapeHtml(username)}</span>
+            <span class="block text-[11px] text-muted">Fapometer <strong id="gx-fap-count" aria-live="polite" class="text-accent tabular-nums">${profile?.fap_count ?? '—'}</strong></span>
+          </span>
         </div>
         <div class="mt-1 flex items-center gap-1">
           <button id="gx-pref-toggle" type="button" class="gx-account-btn flex-1" title="Préférences" aria-haspopup="menu" aria-expanded="false">
             <span class="shrink-0" data-icon="sliders" data-icon-class="h-[18px] w-[18px]"></span>
             <span class="gx-hide-collapsed">Préférences</span>
           </button>
-          <button id="gx-auth-logout" type="button" class="gx-account-btn !w-auto shrink-0" title="Déconnexion" aria-label="Déconnexion">
+          <button id="gx-auth-logout" type="button" class="gx-account-btn w-auto shrink-0" title="Déconnexion" aria-label="Déconnexion">
             <span class="shrink-0" data-icon="logout" data-icon-class="h-[18px] w-[18px]"></span>
           </button>
         </div>`;
@@ -296,6 +323,14 @@ function initAccount() {
   window.addEventListener('scroll', hidePrefs, true);
 
   // Suit la connexion / déconnexion et adopte la préférence du profil.
+  document.addEventListener('gx:fap', ({ detail }) => {
+    const count = accountEl.querySelector('#gx-fap-count');
+    if (count) {
+      count.textContent = detail;
+      count.closest('[data-user]').title = getUsername() + ' · Fapometer ' + detail;
+    }
+    toast.success('+1 Fapometer', 1800);
+  });
   onAuthChange((user, profile) => {
     renderAccount(user, profile);
     if (user && profile && profile.card_size) {
@@ -330,39 +365,47 @@ function wireNavigation() {
 /** Ouvre la fiche détail d'une entrée précise (depuis la recherche, les derniers
  *  ajouts ou le tirage aléatoire de l'accueil). */
 function openEntityItem(entity, item) {
-  const page = detailPages[entity.key];
-  const index = (store[entity.key] || []).indexOf(item);
-  if (!page || index === -1) return;
-  page.open(index);
+  switchPage(`${entity.key}-detail`, String(item.id ?? item.name));
 }
 
 /* --- DONNÉES --- */
-async function loadEntity(entity) {
-  const page = searchPages[entity.key];
-  if (page) page.setLoading(true);
-
-  activeLoads += 1;
-  if (dashboard) dashboard.setLoading(true);
-
-  const { data, error } = await entityService.list(entity.table);
-
-  activeLoads = Math.max(0, activeLoads - 1);
-
-  if (error) {
-    toast.error(`Chargement impossible · ${entity.label} : ${error.message}`);
-  } else {
-    store[entity.key] = (data || []).map((item) => ({
-      ...item,
-      tags: normalizeTags(item.tags),
-    }));
+function loadEntity(entity, force = false) {
+  const key = entity.key;
+  if (pending.has(key) && !force) return pending.get(key);
+  if (!force && Date.now() - (loadedAt.get(key) || 0) < 180000) return;
+  const page = searchPages[key];
+  const initial = !loadedAt.has(key);
+  if (initial) {
+    page.setLoading(true);
+    activeLoads++;
+    dashboard.setLoading(true);
   }
-
-  if (page) page.setLoading(false);
-  if (dashboard) {
-    // Les squelettes disparaissent dès que toutes les catégories ont répondu.
-    dashboard.setLoading(activeLoads > 0);
-    dashboard.refresh();
-  }
+  const task = Promise.resolve().then(async () => {
+    try {
+      const { data, error } = await entityService.list(entity.table);
+      if (error) throw error;
+      if (pending.get(key) !== task) return;
+      store[key] = (data || []).map(item => ({ ...item, tags: normalizeTags(item.tags) }));
+      loadedAt.set(key, Date.now());
+      page.setError(null);
+      searches.forEach(search => search.refresh());
+    } catch (error) {
+      if (pending.get(key) !== task) return;
+      console.warn('Chargement', error);
+      loadedAt.delete(key);
+      page.setError(() => loadEntity(entity, true));
+    } finally {
+      if (initial) activeLoads--;
+      if (pending.get(key) === task) {
+        pending.delete(key);
+        page.setLoading(false);
+      }
+      dashboard.setLoading(activeLoads > 0);
+      dashboard.refresh();
+    }
+  });
+  pending.set(key, task);
+  return task;
 }
 
 async function submitNew(entity, data) {
@@ -374,24 +417,18 @@ async function submitNew(entity, data) {
     created_by: getUsername() || null,
   };
   const { error } = await entityService.create(entity.table, payload);
-  if (error) {
-    toast.error(`Ajout impossible : ${error.message}`);
-    return;
-  }
+  if (error) throw error;
   toast.success(`${data.name} a rejoint la collection ${entity.label}.`);
-  await loadEntity(entity);
-  switchPage(`${entity.key}-search`);
+  await loadEntity(entity, true);
+  switchPage(`${entity.key}-search`, null, true);
 }
 
 async function submitEdit(entity, data) {
   const { error } = await entityService.update(entity.table, editTargets[entity.key], data);
-  if (error) {
-    toast.error(`Modification impossible : ${error.message}`);
-    return;
-  }
+  if (error) throw error;
   toast.success('Modifications enregistrées.');
-  await loadEntity(entity);
-  switchPage(`${entity.key}-search`);
+  await loadEntity(entity, true);
+  switchPage(`${entity.key}-search`, null, true);
 }
 
 async function deleteItem(entity, item) {
@@ -407,8 +444,8 @@ async function deleteItem(entity, item) {
     return;
   }
   toast.success(`${item.name} a été retiré du répertoire.`);
-  await loadEntity(entity);
-  switchPage(`${entity.key}-search`);
+  await loadEntity(entity, true);
+  switchPage(`${entity.key}-search`, null, true);
 }
 
 /* --- CONSTRUCTION DES PAGES D'UNE CATÉGORIE --- */
@@ -428,7 +465,7 @@ function buildEntity(entity) {
     entity,
     mode: 'edit',
     getAllTags,
-    onCancel: () => switchPage(`${entity.key}-detail`),
+    onCancel: () => goBack(`${entity.key}-search`),
     onSubmit: (data) => submitEdit(entity, data),
   });
 
@@ -436,7 +473,7 @@ function buildEntity(entity) {
     entity,
     getItems: () => store[entity.key],
     getAllTags,
-    onOpenDetail: (index) => detailPage.open(index),
+    onOpenDetail: (index) => openEntityItem(entity, store[entity.key][index]),
     onAdd: () => switchPage(`${entity.key}-add`),
   });
   searchPages[entity.key] = searchPage;
@@ -444,21 +481,39 @@ function buildEntity(entity) {
   const detailPage = createDetailPage({
     entity,
     getItems: () => store[entity.key],
-    onEdit: (item) => {
-      editTargets[entity.key] = item.name;
-      editForm.fill(item);
-      switchPage(`${entity.key}-edit`);
-    },
+    onEdit: (item) => switchPage(`${entity.key}-edit`, String(item.id ?? item.name)),
     onDelete: (item) => deleteItem(entity, item),
   });
-  detailPages[entity.key] = detailPage;
+  for (const mode of ['edit', 'detail']) {
+    const view = mode === 'edit' ? editForm : detailPage;
+    registerPage(`${entity.key}-${mode}`, async (id) => {
+      if (!loadedAt.has(entity.key)) await loadEntity(entity);
+      if (view.section.classList.contains('hidden') || history.state?.item !== id) return;
+      const index = store[entity.key].findIndex(item => String(item.id ?? item.name) === id);
+      if (index < 0) {
+        toast.error('Fiche indisponible.');
+        switchPage(`${entity.key}-search`, null, true);
+      } else if (mode === 'detail') {
+        detailPage.open(index);
+      } else {
+        const item = store[entity.key][index];
+        editTargets[entity.key] = item.name;
+        if (editForm.item !== item) editForm.fill(item);
+        editForm.item = item;
+      }
+    });
+  }
 
   document
     .getElementById('app-main')
     .append(searchPage.section, detailPage.section, addForm.section, editForm.section);
 
-  registerPage(`${entity.key}-search`, () => loadEntity(entity));
-  registerPage(`${entity.key}-add`, () => addForm.reset());
+  registerPage(`${entity.key}-search`, () => {
+    const task = loadEntity(entity);
+    searchPage.show();
+    if (!loadedAt.has(entity.key)) return task;
+  });
+  registerPage(`${entity.key}-add`, () => addForm.refresh());
 }
 
 /** Recherche globale : header (toutes pages) + accueil. */
@@ -469,22 +524,46 @@ function initGlobalSearch() {
     onOpenItem: openEntityItem,
   };
 
-  createGlobalSearch({
+  searches.push(createGlobalSearch({
     ...options,
     input: document.getElementById('global-search-input'),
     resultsEl: document.getElementById('global-search-results'),
-  });
+  }));
 
-  createGlobalSearch({
+  searches.push(createGlobalSearch({
     ...options,
     input: document.getElementById('home-search-input'),
     resultsEl: document.getElementById('home-search-results'),
-  });
+  }));
+}
+
+function initPageControls() {
+  const up = document.getElementById('gx-up');
+  up.onclick = () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  window.addEventListener('scroll', () => up.classList.toggle('hidden', scrollY < 700), { passive: true });
+
+  const sidebar = document.getElementById('app-sidebar');
+  const tip = document.getElementById('gx-tip');
+  const hide = () => tip.classList.add('hidden');
+  function show(event) {
+    const button = event.target.closest('[title]');
+    if (!button?.title || document.documentElement.dataset.sidebar !== 'collapsed' || innerWidth < 1024) return;
+    const rect = button.getBoundingClientRect();
+    tip.textContent = button.title;
+    tip.style.top = Math.min(innerHeight - 44, Math.max(4, rect.top + rect.height / 2 - 18)) + 'px';
+    tip.classList.remove('hidden');
+  }
+  sidebar.addEventListener('mouseover', show);
+  sidebar.addEventListener('focusin', show);
+  for (const event of ['mouseout', 'focusout', 'click', 'scroll']) sidebar.addEventListener(event, hide, true);
+  window.addEventListener('resize', hide);
+  document.addEventListener('gx:navigate', hide);
 }
 
 function init() {
   ensureDarkTheme();
   initSidebar();
+  initPageControls();
   initImageFallback();
   hydrateIcons();
   initLightbox();
@@ -500,8 +579,15 @@ function init() {
   initAddMenu();
   ENTITIES.forEach(buildEntity);
   initGlobalSearch();
-  ENTITIES.forEach(loadEntity);
-  switchPage('home');
+  let visitedHome = Boolean(location.hash);
+  registerPage('home', () => {
+    if (visitedHome) dashboard.refreshLeaderboard();
+    visitedHome = true;
+    const tasks = ENTITIES.map(entity => loadEntity(entity));
+    if (activeLoads) return Promise.all(tasks);
+  });
+  ENTITIES.forEach(entity => loadEntity(entity));
+  startRouter();
 }
 
 init();

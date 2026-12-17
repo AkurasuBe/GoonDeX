@@ -27,9 +27,10 @@ export class StarPicker {
     for (let i = 1; i <= 5; i++) {
       const btn = document.createElement('button');
       btn.type = 'button';
+      btn.setAttribute('aria-label', i + ' sur 5');
       btn.dataset.value = String(i);
       btn.className =
-        'text-muted/30 transition-all duration-200 hover:scale-110 focus:outline-none';
+        'text-muted/30 transition-all duration-200 hover:scale-110 flex items-center justify-center';
       btn.innerHTML = icon('star', 'h-6 w-6');
       btn.addEventListener('click', () => this.set(i));
       container.appendChild(btn);
@@ -43,6 +44,7 @@ export class StarPicker {
     const r = rating || 0;
     if (this.hiddenInput) this.hiddenInput.value = String(r);
     this.buttons.forEach((btn, idx) => {
+      btn.setAttribute('aria-pressed', String(idx + 1 === r));
       const filled = idx < r;
       btn.classList.toggle('text-accent', filled);
       btn.classList.toggle('text-muted/30', !filled);

@@ -9,7 +9,7 @@ const EMAIL_DOMAIN = '@goondex.local';
 const DEFAULT_CARD_SIZE = 'md';
 
 let currentUser = null; // { id, username }
-let currentProfile = null; // { id, username, card_size }
+let currentProfile = null; // { id, username, card_size, fap_count }
 let initPromise = null;
 const listeners = new Set();
 
@@ -60,9 +60,34 @@ async function loadProfile(userId, fallbackUsername) {
   }
   return {
     id: data.id,
-    username: data.username || fallbackUsername,
+    username: data.pseudo || data.username || fallbackUsername,
+    fap_count: data.fap_count,
     card_size: data.card_size || DEFAULT_CARD_SIZE,
   };
+}
+
+export async function incrementFap() {
+  const user = currentUser;
+  if (!user) return null;
+  const { data, error } = await supabase.rpc('increment_fap');
+  if (error) throw error;
+  if (!Number.isInteger(data)) return null;
+  if (currentUser?.id === user.id && data > (currentProfile?.fap_count ?? -1)) {
+    currentProfile = { ...(currentProfile || user), fap_count: data };
+    document.dispatchEvent(new CustomEvent('gx:fap', { detail: data }));
+  }
+  return data;
+}
+
+async function refreshProfile(user) {
+  const profile = await loadProfile(user.id, user.username);
+  if (currentUser?.id !== user.id) return;
+  // Un clic peut avoir abouti pendant le chargement du profil.
+  if (currentProfile?.fap_count > (profile.fap_count ?? -1)) {
+    profile.fap_count = currentProfile.fap_count;
+  }
+  currentProfile = profile;
+  emit();
 }
 
 /** Initialise la session au démarrage (idempotent). */
@@ -75,8 +100,7 @@ export function initAuth() {
       const session = data && data.session;
       if (session && session.user) {
         currentUser = { id: session.user.id, username: usernameFromUser(session.user) };
-        currentProfile = await loadProfile(currentUser.id, currentUser.username);
-        emit();
+        await refreshProfile(currentUser);
       }
     } catch (e) {
       // Session illisible : le site reste consultable en lecture publique.
@@ -84,13 +108,11 @@ export function initAuth() {
 
     supabase.auth.onAuthStateChange((_event, session) => {
       if (session && session.user) {
+        if (currentProfile?.id !== session.user.id) currentProfile = null;
         currentUser = { id: session.user.id, username: usernameFromUser(session.user) };
         emit();
         // Profil chargé hors du verrou d'auth (différé) pour éviter tout blocage.
-        setTimeout(async () => {
-          currentProfile = await loadProfile(session.user.id, usernameFromUser(session.user));
-          emit();
-        }, 0);
+        setTimeout(refreshProfile, 0, currentUser);
       } else {
         currentUser = null;
         currentProfile = null;
@@ -128,12 +150,18 @@ export async function signUp(username, password) {
   }
 
   // Ligne correspondante dans `profiles` (pseudo + préférence de taille).
-  const { error: profileError } = await supabase
+  const insertProfile = (column) => supabase
     .from('profiles')
-    .insert([{ id: user.id, username: clean, card_size: DEFAULT_CARD_SIZE }]);
+    .insert([{ id: user.id, [column]: clean, card_size: DEFAULT_CARD_SIZE }]);
+  let { error: profileError } = await insertProfile('pseudo');
+  if (profileError?.code === 'PGRST204' && profileError.message.includes('pseudo')) {
+    ({ error: profileError } = await insertProfile('username'));
+  }
   if (profileError) {
     // Le compte Auth existe : on n'empêche pas la connexion pour autant.
     console.warn('Profil non créé :', profileError.message);
+  } else if (currentUser?.id === user.id) {
+    await refreshProfile(currentUser);
   }
 }
 

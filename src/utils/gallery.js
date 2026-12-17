@@ -1,0 +1,55 @@
+import { watchImage } from './imageFallback.js';
+
+export function swipe(element, step) {
+  let start;
+  element.addEventListener('touchstart', e => {
+    start = e.touches.length === 1 ? e.touches[0] : null;
+  }, { passive: true });
+  element.addEventListener('touchend', e => {
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.clientX;
+    const dy = e.changedTouches[0].clientY - start.clientY;
+    if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.5)) step(dx < 0 ? 1 : -1);
+    start = null;
+  });
+}
+
+export function galleryImage(frame, urls, initial, changed) {
+  let index = initial;
+  let request = 0;
+  let image = frame.querySelector('[data-zoom]');
+  function preload() {
+    if (navigator.connection?.saveData) return;
+    for (const delta of new Set([1, urls.length - 1])) {
+      const neighbor = new Image();
+      neighbor.src = urls[(index + delta) % urls.length];
+    }
+  }
+  preload();
+  return (delta, target) => {
+    const version = ++request;
+    index = target ?? (index + delta + urls.length) % urls.length;
+    const next = new Image();
+    next.alt = image.alt;
+    next.className = image.className;
+    next.dataset.zoom = '';
+    next.addEventListener('load', () => {
+      if (request !== version || !frame.isConnected) return;
+      const previous = image;
+      image = next;
+      previous.replaceWith(next);
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const timing = { duration: 230, easing: 'ease-out' };
+        previous.removeAttribute('data-zoom');
+        previous.classList.add('absolute', 'pointer-events-none');
+        frame.prepend(previous);
+        previous.animate([{ opacity: 1 }, { opacity: 0 }], timing).onfinish = () => previous.remove();
+        next.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+      }
+      changed(index);
+      preload();
+    }, { once: true });
+    next.src = urls[index];
+    watchImage(next);
+  };
+}

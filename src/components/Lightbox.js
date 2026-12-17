@@ -1,3 +1,6 @@
+import { swipe } from '../utils/gallery.js';
+import { dialogFocus } from '../utils/dialog.js';
+let focus;
 /**
  * Lightbox globale (une seule instance pour les 4 catégories).
  * Supporte la navigation dans la galerie (boutons + flèches clavier + Échap).
@@ -42,8 +45,10 @@ export function initLightbox() {
   const inner = document.getElementById('lightbox-inner');
   const closeBtn = document.getElementById('lightbox-close');
 
+  focus = dialogFocus(modal, closeBtn, closeLightbox);
+  swipe(inner, step);
   modal.addEventListener('click', closeLightbox);
-  inner.addEventListener('click', (e) => e.stopPropagation());
+  inner.addEventListener('click', e => { if (e.target !== inner) e.stopPropagation(); });
   closeBtn.addEventListener('click', closeLightbox);
   prevBtn.addEventListener('click', () => step(-1));
   nextBtn.addEventListener('click', () => step(1));
@@ -70,12 +75,14 @@ export function openLightbox(source, start = 0) {
 
   modal.classList.remove('opacity-0', 'pointer-events-none');
   modal.classList.add('opacity-100', 'pointer-events-auto');
+  focus.open();
   img.classList.remove('scale-95');
   img.classList.add('scale-100');
 }
 
 export function closeLightbox() {
   if (!modal) return;
+  focus.close();
   modal.classList.add('opacity-0', 'pointer-events-none');
   modal.classList.remove('opacity-100', 'pointer-events-auto');
   img.classList.remove('scale-100');

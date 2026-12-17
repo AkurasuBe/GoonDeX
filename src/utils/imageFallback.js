@@ -11,10 +11,10 @@
  * peint immédiatement, sans délai réseau.
  */
 
-/** Visuel de secours : surface crimson chaude #120A0D, bordure crimson sombre,
+/** Visuel de secours : surface crimson chaude #0E0E12, bordure crimson sombre,
  *  icône barrée d'un trait crimson (accent unique du thème). */
 const FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" viewBox="0 0 400 500">
-  <rect width="400" height="500" fill="#120A0D"/>
+  <rect width="400" height="500" fill="#0E0E12"/>
   <rect x="12" y="12" width="376" height="476" rx="16" fill="none" stroke="#E11D48" stroke-opacity="0.25" stroke-width="2" stroke-dasharray="9 7"/>
   <g fill="none" stroke="#E11D48" stroke-opacity="0.45" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
     <rect x="128" y="180" width="144" height="112" rx="14"/>
@@ -153,7 +153,7 @@ export function watchImage(img) {
   }
 
   // Image encore en cours de chargement : garde-temps de sécurité.
-  if (source && !img.complete) armWatchdog(img);
+  if (source && !img.complete && img.loading !== 'lazy') armWatchdog(img);
 
   return img;
 }

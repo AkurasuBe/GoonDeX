@@ -2,8 +2,10 @@ import { escapeHtml, formatTag, normalizeTags } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { starsHtml } from '../utils/stars.js';
 import { watchImage } from '../utils/imageFallback.js';
-import { switchPage } from '../utils/router.js';
+import { galleryImage, swipe } from '../utils/gallery.js';
+import { goBack } from '../utils/router.js';
 import { openLightbox } from './Lightbox.js';
+import { incrementFap } from '../utils/auth.js';
 
 /**
  * Fiche détaillée générique : hero flouté + galerie + lightbox + actions.
@@ -12,27 +14,52 @@ import { openLightbox } from './Lightbox.js';
 export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
   const section = document.createElement('section');
   section.id = `page-${entity.key}-detail`;
-  section.className = 'page hidden space-y-6';
+  section.className = 'page hidden -mt-4 space-y-3 lg:-mt-6';
   section.innerHTML = `
-    <button data-back class="gx-btn gx-btn-ghost">
-      ${icon('arrowLeft', 'h-3.5 w-3.5')}<span>Retour à la collection</span>
-    </button>
+    <div class="flex items-center justify-between gap-2">
+      <button data-back class="gx-btn gx-btn-ghost min-w-0 px-2.5 py-1.5">
+        ${icon('arrowLeft', 'h-3.5 w-3.5 shrink-0')}<span class="truncate">Retour · ${escapeHtml(entity.label)}</span>
+      </button>
+      <button type="button" class="gx-btn gx-btn-ghost shrink-0 px-2.5 py-1.5" data-share>Copier le lien</button>
+    </div>
     <div id="${entity.key}-detail-content"></div>
   `;
 
   const content = section.querySelector(`#${entity.key}-detail-content`);
+  if (entity.key === 'artists') {
+    const trackLink = (event) => {
+      if (event.button !== (event.type === 'auxclick' ? 1 : 0)) return;
+      const link = event.target.closest('a[href]');
+      if (!link || !['https:', 'http:'].includes(link.protocol) || link.origin === location.origin) return;
+      incrementFap().catch((error) => console.warn('Fapometer indisponible', error.message));
+    };
+    content.addEventListener('click', trackLink);
+    content.addEventListener('auxclick', trackLink);
+  }
   let currentIndex = null;
   let imageIndex = 0;
 
-  section.querySelector('[data-back]').addEventListener('click', () => switchPage(`${entity.key}-search`));
-
-  function changeImage(direction) {
-    const item = getItems()[currentIndex];
-    const images = item && item.images ? item.images : [];
-    if (!images.length) return;
-    imageIndex = (imageIndex + direction + images.length) % images.length;
-    render();
-  }
+  const back = section.querySelector('[data-back]');
+  back.addEventListener('click', () => goBack(`${entity.key}-search`));
+  const share = section.querySelector('[data-share]');
+  share.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      share.textContent = 'Lien copié';
+      setTimeout(() => { share.textContent = 'Copier le lien'; }, 1800);
+    } catch {
+      prompt('Copier le lien de la fiche', location.href);
+    }
+  };
+  let step;
+  document.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    if (document.getElementById('gx-drawer-open')?.getAttribute('aria-expanded') === 'true') return;
+    if (section.hidden || section.classList.contains('hidden') || e.altKey || e.ctrlKey || e.metaKey ||
+        document.querySelector('[aria-modal=true]:not([inert])') || e.target.closest?.('input,textarea,select')) return;
+    if (e.key === 'ArrowLeft') step?.(-1);
+    if (e.key === 'ArrowRight') step?.(1);
+  });
 
   function render() {
     const item = getItems()[currentIndex];
@@ -52,10 +79,10 @@ export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
     const linksHtml = (item.links || [])
       .map(
         (l) => `
-        <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" class="flex items-center gap-2.5 rounded-lg border border-line bg-elevated px-3 py-2.5 text-xs text-muted transition-all duration-200 hover:border-accent/60 hover:text-fg">
+        <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" class="group flex items-center gap-2.5 rounded-lg border border-line bg-elevated px-3 py-2.5 text-xs text-muted transition-all duration-200 hover:border-accent/60 hover:text-fg">
           <span class="shrink-0 text-muted/70">${icon(entity.linkIcon, 'h-3.5 w-3.5')}</span>
           <span class="truncate">${escapeHtml(l.name)}</span>
-          <span class="ml-auto shrink-0 text-muted/60">${icon('externalLink', 'h-3.5 w-3.5')}</span>
+          <span class="ml-auto shrink-0 text-muted/60 transition-transform group-hover:text-accent-hover motion-safe:group-hover:translate-x-0.5">${icon('externalLink', 'h-3.5 w-3.5')}</span>
         </a>`
       )
       .join('');
@@ -66,12 +93,12 @@ export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
             ${images
               .map(
                 (img, idx) => `
-              <button type="button" data-thumb="${idx}" class="h-16 w-16 shrink-0 overflow-hidden rounded-lg border transition-all duration-300 ${
+              <button type="button" data-thumb="${idx}" aria-label="Visuel ${idx+1}" aria-pressed="${idx === imageIndex}" class="h-16 w-16 shrink-0 overflow-hidden rounded-lg border transition-all duration-200 ${
                 idx === imageIndex
                   ? 'border-accent opacity-100'
                   : 'border-line opacity-50 hover:opacity-100'
               }">
-                <img src="${escapeHtml(img)}" alt="" class="h-full w-full object-cover">
+                <img loading="lazy" src="${escapeHtml(img)}" alt="" class="h-full w-full object-cover">
               </button>`
               )
               .join('')}
@@ -79,52 +106,56 @@ export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
         : '';
 
     content.innerHTML = `
-      <div class="mb-6">
+      <div class="mb-3">
         <div class="relative overflow-hidden rounded-2xl border border-line">
           <img src="${escapeHtml(images[0])}" alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-30 blur-3xl">
           <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-night via-night/85 to-night/40"></div>
 
-          <div class="relative px-6 py-10 sm:px-10 sm:py-14">
-            <p class="gx-eyebrow">${entity.label} · #${String(currentIndex + 1).padStart(3, '0')}</p>
-            <h1 class="mt-3 max-w-3xl text-2xl font-semibold leading-tight tracking-tight text-fg sm:text-4xl">${escapeHtml(item.name)}</h1>
+          <div class="relative px-4 py-3 sm:px-5 sm:py-4">
+            <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+              <div class="min-w-0">
+                <p class="gx-eyebrow">${entity.label} · #${String(currentIndex + 1).padStart(3, '0')}</p>
+                <h1 class="mt-1 break-words text-xl font-semibold leading-tight tracking-tight text-fg sm:text-2xl">${escapeHtml(item.name)}</h1>
 
-            <div class="mt-5 flex flex-wrap items-center gap-4">
-              <div class="flex items-center gap-2">
-                ${starsHtml(item.rating, 'h-4 w-4')}
-                <span class="text-[10px] uppercase tracking-[0.2em] text-muted">${(item.rating || 0)} / 5</span>
               </div>
-              <span class="h-4 w-px bg-line"></span>
-              <span class="gx-chip">${icon('images', 'h-3 w-3')} ${total} visuel${total > 1 ? 's' : ''}</span>
-              ${
-                item.created_by
-                  ? `<span class="h-4 w-px bg-line"></span>
-                     <span class="text-[10px] uppercase tracking-[0.2em] text-muted">Ajouté par ${escapeHtml(item.created_by)}</span>`
-                  : ''
-              }
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <div class="flex items-center gap-2">
+                  ${starsHtml(item.rating, 'h-4 w-4')}
+                  <span class="text-[10px] uppercase tracking-[0.2em] text-muted">${(item.rating || 0)} / 5</span>
+                </div>
+                <span class="h-4 w-px bg-line"></span>
+                <span class="gx-chip">${icon('images', 'h-3 w-3')} ${total} visuel${total > 1 ? 's' : ''}</span>
+                ${
+                  item.created_by
+                    ? `<span class="h-4 w-px bg-line"></span>
+                       <span class="text-[10px] uppercase tracking-[0.2em] text-muted">Ajouté par ${escapeHtml(item.created_by)}</span>`
+                    : ''
+                }
+              </div>
             </div>
 
-            ${tagsHtml ? `<div class="mt-5 flex flex-wrap gap-1.5">${tagsHtml}</div>` : ''}
+            ${tagsHtml ? `<div class="mt-2 flex flex-wrap gap-1.5">${tagsHtml}</div>` : ''}
           </div>
         </div>
       </div>
 
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div class="space-y-4">
-          <div class="flex justify-center">
-            <!-- Cadre ajusté à la taille réelle de l'image : les flèches et le
-                 compteur restent collés au visuel quel que soit son ratio. -->
-            <div class="group relative inline-flex max-h-[85vh] max-w-full items-center justify-center rounded-2xl border border-line bg-surface p-2 sm:p-3">
-              <img data-zoom src="${escapeHtml(currentImg)}" alt="${escapeHtml(item.name)}" class="block h-auto max-h-[85vh] w-auto max-w-full cursor-zoom-in rounded-xl object-contain transition-transform duration-500 group-hover:scale-[1.01]">
+        <div class="min-w-0 space-y-4">
+          <div class="relative flex items-center justify-center ${total > 1 ? 'h-[min(85svh,95vw)] px-[52px] sm:px-[72px]' : ''}">
+            ${total > 1 ? `
+              <button type="button" data-prev aria-label="Visuel précédent" class="absolute left-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-xl border border-line bg-surface text-fg transition-colors hover:border-accent/60 hover:text-accent-hover sm:h-14 sm:w-14">${icon('chevronLeft', 'h-7 w-7 sm:h-8 sm:w-8')}</button>
+              <button type="button" data-next aria-label="Visuel suivant" class="absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-xl border border-line bg-surface text-fg transition-colors hover:border-accent/60 hover:text-accent-hover sm:h-14 sm:w-14">${icon('chevronRight', 'h-7 w-7 sm:h-8 sm:w-8')}</button>
+            ` : ''}
+            <div data-frame tabindex="0" role="button" aria-label="Agrandir le visuel" class="group relative inline-flex max-h-[85vh] max-w-full items-center justify-center rounded-2xl border border-line bg-surface p-2 sm:p-3">
+              <img data-zoom src="${escapeHtml(currentImg)}" alt="${escapeHtml(item.name)}" class="block h-auto ${total > 1 ? 'max-h-[calc(min(85svh,95vw)-26px)]' : 'max-h-[85vh]'} w-auto max-w-full cursor-zoom-in rounded-xl object-contain transition-transform duration-200 group-hover:scale-[1.01]">
 
               ${
                 total > 1
-                  ? `<button type="button" data-prev aria-label="Visuel précédent" class="absolute left-2 top-1/2 -translate-y-1/2 rounded-lg border border-line bg-[#070709]/80 p-2 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/60 hover:text-fg">${icon('chevronLeft', 'h-4 w-4')}</button>
-                     <button type="button" data-next aria-label="Visuel suivant" class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg border border-line bg-[#070709]/80 p-2 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/60 hover:text-fg">${icon('chevronRight', 'h-4 w-4')}</button>
-                     <div class="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-md border border-line bg-[#070709]/80 px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-muted backdrop-blur-sm">${imageIndex + 1} / ${total}</div>`
+                  ? `<div data-counter aria-live="polite" class="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-md border border-line bg-[#070709]/80 px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-muted backdrop-blur-sm">${imageIndex + 1} / ${total}</div>`
                   : ''
               }
 
-              <div class="pointer-events-none absolute right-2 top-2 rounded-md border border-line bg-[#070709]/80 p-2 text-muted opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
+              <div class="pointer-events-none absolute right-2 top-2 rounded-md border border-line bg-[#070709]/80 p-2 text-muted opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100">
                 ${icon('zoomIn', 'h-4 w-4')}
               </div>
             </div>
@@ -153,17 +184,37 @@ export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
     `;
 
     content.querySelectorAll('img').forEach((img) => watchImage(img));
-    content.querySelector('[data-zoom]').addEventListener('click', () => openLightbox(images, imageIndex));
-    const prev = content.querySelector('[data-prev]');
-    const next = content.querySelector('[data-next]');
-    if (prev) prev.addEventListener('click', () => changeImage(-1));
-    if (next) next.addEventListener('click', () => changeImage(1));
-    content.querySelectorAll('[data-thumb]').forEach((thumb) => {
-      thumb.addEventListener('click', () => {
-        imageIndex = parseInt(thumb.dataset.thumb, 10);
-        render();
-      });
+    const frame = content.querySelector('[data-frame]');
+    frame.addEventListener('click', () => openLightbox(images, imageIndex));
+    frame.addEventListener('keydown', event => {
+      if (['Enter', ' '].includes(event.key)) {
+        event.preventDefault();
+        frame.click();
+      }
     });
+    step = null;
+    if (total > 1) {
+      const thumbs = [...content.querySelectorAll('[data-thumb]')];
+      step = galleryImage(frame, images, imageIndex, index => {
+        imageIndex = index;
+        frame.querySelector('[data-counter]').textContent = `${index + 1} / ${total}`;
+        thumbs.forEach((thumb, i) => {
+          thumb.setAttribute('aria-pressed', i === index);
+          thumb.classList.toggle('border-accent', i === index);
+          thumb.classList.toggle('border-line', i !== index);
+          thumb.classList.toggle('opacity-50', i !== index);
+          thumb.classList.toggle('opacity-100', i === index);
+        });
+        const thumb = thumbs[index];
+        const rail = thumb.parentElement;
+        rail.scrollLeft += thumb.getBoundingClientRect().left - rail.getBoundingClientRect().left
+          - (rail.clientWidth - thumb.clientWidth) / 2;
+      });
+      swipe(frame.parentElement, step);
+      content.querySelector('[data-prev]').onclick = () => step(-1);
+      content.querySelector('[data-next]').onclick = () => step(1);
+      thumbs.forEach((thumb, i) => thumb.onclick = () => step(0, i));
+    }
     content.querySelector('[data-edit]').addEventListener('click', () => onEdit(item));
     content.querySelector('[data-delete]').addEventListener('click', () => onDelete(item));
   }
@@ -174,7 +225,7 @@ export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
       currentIndex = index;
       imageIndex = 0;
       render();
-      switchPage(`${entity.key}-detail`);
+      back.querySelector('span').textContent = history.state?.from === 'home' ? 'Retour à l’accueil' : 'Retour · ' + entity.label;
     },
   };
 }

@@ -11,9 +11,8 @@ export default {
       colors: {
         /* Fond principal : noir profond */
         night: '#070709',
-        /* Surfaces : cartes, panneaux, header, barre latérale, modales.
-           Nuance sombre chaude (R > B) pour supprimer tout reflet bleuté. */
-        surface: '#120A0D',
+        /* Surfaces : cartes, panneaux, header, barre latérale, modales. */
+        surface: '#0E0E12',
         /* Surfaces élevées : survols et puces teintés de crimson */
         elevated: 'rgba(225, 29, 72, 0.12)',
         /* Bordures au repos : gris quasi invisible (le rouge est réservé au
@@ -28,7 +27,7 @@ export default {
         /* Textes : titres (blanc clair) et secondaires (gris neutre chaud,
            volontairement sans dominante bleue). */
         fg: '#F8FAFC',
-        muted: '#A8A29E',
+        muted: '#B5B3BD',
       },
       boxShadow: {
         soft: '0 1px 2px rgba(0, 0, 0, 0.4)',

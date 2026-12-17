@@ -1,3 +1,4 @@
+import { createCard } from './Card.js';
 import { escapeHtml } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { StarPicker } from '../utils/stars.js';
@@ -29,11 +30,11 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
       ${
         isEdit
           ? `<button type="button" data-cancel class="gx-btn gx-btn-ghost">${icon('x', 'h-3.5 w-3.5')}<span>Annuler</span></button>`
-          : ''
+          : '<button data-clear type="button" class="gx-btn gx-btn-ghost">Effacer le brouillon</button>'
       }
     </header>
 
-    <form data-form class="gx-panel mx-auto w-full max-w-3xl space-y-6 p-5 sm:p-8">
+    <form data-form novalidate class="gx-panel mx-auto w-full max-w-3xl space-y-6 p-5 sm:p-8">
       <div class="space-y-4">
         <p class="gx-eyebrow">Identité</p>
         <div>
@@ -41,7 +42,7 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
           <input type="text" data-name required class="gx-input">
         </div>
         <div>
-          <label class="gx-label">${labels.imageLabel}</label>
+          <label class="gx-label">${labels.imageLabel} · Couverture</label>
           <input type="url" data-primary required class="gx-input" placeholder="https://...">
         </div>
         <div>
@@ -53,6 +54,13 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
         </div>
       </div>
 
+      <div data-preview class="hidden rounded-xl border border-line bg-night p-3">
+        <p class="gx-eyebrow mb-3">Aperçu de la carte</p>
+        <div class="flex flex-wrap gap-4">
+          <div data-card class="pointer-events-none w-40" inert></div>
+          <div data-strip class="flex min-w-0 flex-1 flex-wrap content-start gap-2"></div>
+        </div>
+      </div>
       <div class="gx-rule"></div>
 
       <div class="space-y-4">
@@ -69,8 +77,8 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
       <div class="space-y-4">
         <p class="gx-eyebrow">Contenu</p>
         <div>
-          <label class="gx-label">${labels.descLabel}</label>
-          <textarea data-description rows="4" required class="gx-input"></textarea>
+          <label class="gx-label">${labels.descLabel} <span class="normal-case tracking-normal">(facultatif)</span></label>
+          <textarea data-description rows="4" class="gx-input"></textarea>
         </div>
         <div class="relative">
           <label class="gx-label">${entity.tagLabel}</label>
@@ -93,6 +101,7 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
         </div>
       </div>
 
+      <p data-error role="alert" class="empty:hidden rounded-lg border border-accent/40 bg-accent/5 p-3 text-sm text-fg"></p>
       <button type="submit" class="gx-btn gx-btn-primary w-full">${
         isEdit ? entity.edit.submitLabel : entity.add.submitLabel
       }</button>
@@ -113,11 +122,86 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
     getAllTags,
   });
 
+  const preview = form.querySelector('[data-preview]');
+  const strip = form.querySelector('[data-strip]');
+  const card = form.querySelector('[data-card]');
+  let timer;
+  function refresh() {
+    clearTimeout(timer);
+    const fields = [...form.querySelectorAll('[data-primary],[data-extra-image]')];
+    const urls = fields.map(field => field.value.trim());
+    const valid = url => {
+      try { return ['http:', 'https:'].includes(new URL(url).protocol); }
+      catch { return false; }
+    };
+    preview.classList.toggle('hidden', !urls.some(Boolean));
+    strip.replaceChildren();
+    card.replaceChildren();
+    if (!urls.some(Boolean)) return;
+    const item = {
+      name: form.querySelector('[data-name]').value || 'Sans titre',
+      rating: Number(form.querySelector('[data-rating]').value),
+      tags, images: [valid(urls[0]) ? urls[0] : entity.placeholderImage, ...urls.slice(1).filter(valid)],
+      links: [...form.querySelectorAll('[data-link-name]')].filter(el => el.value).map(el => ({ name: el.value })),
+    };
+    card.append(createCard(entity, item, 0, () => {}));
+    urls.forEach((url, i) => {
+      const tile = document.createElement('div');
+      tile.className = 'w-24 space-y-1 text-center text-xs text-muted';
+      tile.innerHTML = `<p>${i ? 'Image ' + (i + 1) : 'Couverture'}</p>
+        <div class="grid h-24 place-items-center overflow-hidden rounded-lg border border-line bg-surface"></div>
+        <div class="flex justify-center gap-1"></div>`;
+      const box = tile.children[1];
+      box.textContent = url ? 'URL invalide' : 'Vide';
+      if (valid(url)) {
+        const img = new Image();
+        img.className = 'h-24 w-full object-cover';
+        img.dataset.noFallback = '';
+        img.alt = '';
+        img.onerror = () => { box.textContent = 'Inaccessible'; };
+        img.src = url;
+        box.replaceChildren(img);
+      }
+      for (const delta of [-1, 1]) {
+        const j = i + delta;
+        if (!fields[j]) continue;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'gx-btn gx-btn-ghost h-11 w-11';
+        btn.setAttribute('aria-label', 'Déplacer le visuel ' + (i + 1) + ' en position ' + (j + 1));
+        btn.textContent = delta < 0 ? '←' : '→';
+        btn.onclick = () => {
+          [fields[i].value, fields[j].value] = [fields[j].value, fields[i].value];
+          clearError();
+          refresh();
+        };
+        tile.lastElementChild.append(btn);
+      }
+      strip.append(tile);
+    });
+  }
+  function schedulePreview() {
+    clearTimeout(timer);
+    timer = setTimeout(refresh, 300);
+  }
+  form.addEventListener('input', schedulePreview);
+  form.addEventListener('click', event => {
+    if (event.target.closest('[data-stars], [data-selected-tags], [data-tag-dropdown], [data-add-image], .remove-row')) schedulePreview();
+  }, true);
+  form.querySelector('[data-tag-input]').addEventListener('keydown', schedulePreview);
+  form.querySelectorAll('label').forEach((label, i) => {
+    const field = label.parentElement.querySelector('input:not([type=hidden]), textarea');
+    if (field && !field.closest('[data-links], [data-images]')) {
+      field.id = section.id + '-field-' + i;
+      label.htmlFor = field.id;
+    }
+  });
+
   function addImageInput(value = '') {
     const div = document.createElement('div');
     div.className = 'flex gap-2';
     div.innerHTML = `
-      <input type="url" value="${escapeHtml(value)}" data-extra-image class="gx-input" placeholder="https://...">
+      <input type="url" value="${escapeHtml(value)}" aria-label="Image supplémentaire" data-extra-image class="gx-input" placeholder="https://...">
       <button type="button" class="${ROW_BTN}" aria-label="Retirer cette image">${icon('x', 'h-3.5 w-3.5')}</button>
     `;
     div.querySelector('.remove-row').addEventListener('click', () => div.remove());
@@ -128,8 +212,8 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
     const div = document.createElement('div');
     div.className = 'flex gap-2';
     div.innerHTML = `
-      <input type="text" value="${escapeHtml(name)}" data-link-name class="gx-input w-1/3" placeholder="Nom du site">
-      <input type="url" value="${escapeHtml(url)}" data-link-url class="gx-input w-2/3" placeholder="https://...">
+      <input type="text" value="${escapeHtml(name)}" aria-label="Nom du site" data-link-name class="gx-input w-1/3" placeholder="Nom du site">
+      <input type="url" value="${escapeHtml(url)}" aria-label="Adresse du site" data-link-url class="gx-input w-2/3" placeholder="https://...">
       <button type="button" class="${ROW_BTN}" aria-label="Retirer ce lien">${icon('x', 'h-3.5 w-3.5')}</button>
     `;
     div.querySelector('.remove-row').addEventListener('click', () => div.remove());
@@ -142,7 +226,22 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
   const cancelBtn = section.querySelector('[data-cancel]');
   if (cancelBtn) cancelBtn.addEventListener('click', () => onCancel && onCancel());
 
+  const submit = form.querySelector('[type="submit"]');
+  const errorBox = form.querySelector('[data-error]');
+  function clearError() {
+    errorBox.textContent = '';
+    const invalid = form.querySelector('[aria-invalid]');
+    invalid?.removeAttribute('aria-invalid');
+    invalid?.removeAttribute('aria-describedby');
+    form.querySelector('[data-inline-error]')?.remove();
+  }
+  form.addEventListener('input', clearError);
+  form.addEventListener('click', event => {
+    if (event.target.closest('.remove-row')) clearError();
+  }, true);
+
   function reset() {
+    clearError();
     form.reset();
     imagesContainer.innerHTML = '';
     linksContainer.innerHTML = '';
@@ -150,9 +249,11 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
     tags = [];
     tagInput.renderSelected();
     starPicker.set(5);
+    refresh();
   }
 
   function fill(item) {
+    clearError();
     section.querySelector('[data-name]').value = item.name || '';
     section.querySelector('[data-primary]').value = (item.images && item.images[0]) || '';
     section.querySelector('[data-description]').value = item.description || '';
@@ -172,10 +273,39 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
     } else {
       addLinkInput();
     }
+    refresh();
   }
 
-  form.addEventListener('submit', (e) => {
+  section.querySelector('[data-clear]')?.addEventListener('click', () => {
+    if (confirm('Effacer les informations saisies ?')) reset();
+  });
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (submit.disabled) return;
+    clearError();
+    for (const field of form.querySelectorAll('input, textarea')) {
+      let message = '';
+      if (field.required && !field.value.trim()) message = 'Ce champ est obligatoire.';
+      else if (field.type === 'url' && field.value && (!field.validity.valid || !/^https?:\/\//i.test(field.value))) {
+        message = 'Saisissez une adresse complète, par exemple https://exemple.fr/image.jpg.';
+      } else if (field.matches('[data-link-url], [data-link-name]') && !field.value.trim()
+          && field.parentElement.querySelector(field.type === 'url' ? '[data-link-name]' : '[data-link-url]').value.trim()) {
+        message = 'Indiquez le nom et l’adresse du site ou retirez ce lien.';
+      } else if (!field.validity.valid) message = field.validationMessage;
+      if (message) {
+        field.setAttribute('aria-invalid', 'true');
+        const note = document.createElement('p');
+        note.id = section.id + '-field-error';
+        note.dataset.inlineError = '';
+        note.className = 'mt-1 text-xs text-accent-hover';
+        note.textContent = message;
+        field.setAttribute('aria-describedby', note.id);
+        const row = field.closest('[data-images] > div, [data-links] > div');
+        (row || field).after(note);
+        field.focus();
+        return;
+      }
+    }
 
     const name = section.querySelector('[data-name]').value.trim();
     const primaryImg = section.querySelector('[data-primary]').value.trim();
@@ -197,10 +327,28 @@ export function createEntityForm({ entity, mode, getAllTags, onSubmit, onCancel 
       }
     });
 
-    onSubmit({ name, images, description, rating, tags: [...tags], links });
+    const label = submit.textContent;
+    submit.disabled = true;
+    submit.textContent = 'Enregistrement…';
+    form.setAttribute('aria-busy', 'true');
+    try {
+      await onSubmit({ name, images, description, rating, tags: [...tags], links });
+      if (!isEdit) reset();
+    } catch (error) {
+      console.warn('Enregistrement impossible', error);
+      const messages = {
+        '23505': 'Cette entrée existe déjà dans la collection.',
+        '42501': 'Votre compte ne permet pas cette opération.',
+      };
+      errorBox.textContent = messages[error.code] || 'Enregistrement impossible. Vérifiez votre connexion et réessayez.';
+    } finally {
+      submit.disabled = false;
+      submit.textContent = label;
+      form.removeAttribute('aria-busy');
+    }
   });
 
   if (!isEdit) reset();
 
-  return { section, reset, fill };
+  return { section, reset, fill, refresh };
 }

@@ -1,3 +1,4 @@
+import { searchText } from '../utils/dom.js';
 import { createCard } from './Card.js';
 import { createTagFilter } from './TagFilter.js';
 import { icon } from '../utils/icons.js';
@@ -18,8 +19,8 @@ export function createSearchPage({ entity, getItems, getAllTags, onOpenDetail, o
         <p class="gx-eyebrow">${entity.label} · Collection</p>
         <h2 class="mt-2 text-xl font-semibold tracking-tight text-fg sm:text-2xl">${entity.search.title}</h2>
       </div>
-      <div class="flex items-center gap-3">
-        <span id="${entity.key}-counter-badge" class="gx-chip">—</span>
+      <div class="flex flex-wrap items-center gap-3">
+        <span id="${entity.key}-counter-badge" role="status" class="gx-chip">—</span>
         <button type="button" data-add class="gx-btn gx-btn-primary">
           ${icon('plus', 'h-3.5 w-3.5')}<span>${entity.addCta}</span>
         </button>
@@ -27,25 +28,50 @@ export function createSearchPage({ entity, getItems, getAllTags, onOpenDetail, o
     </header>
 
     <div class="gx-panel space-y-4 p-4 sm:p-5">
-      <div class="relative">
+      <div class="flex flex-col gap-3 sm:flex-row">
+      <div class="relative flex-1">
         ${icon('search', 'pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted')}
-        <input type="text" id="${entity.key}-search-input" autocomplete="off" class="gx-input pl-10" placeholder="${entity.search.placeholder}">
+        <input type="search" aria-label="Rechercher dans cette collection" id="${entity.key}-search-input" autocomplete="off" class="gx-input pl-10" placeholder="${entity.search.placeholder}">
+      </div>
+      <select aria-label="Trier la collection" class="gx-input sm:w-auto">
+        <option value="recent">Derniers ajouts</option>
+        <option value="rating">Mieux notés</option>
+        <option value="name">Nom · A à Z</option>
+        <option value="images">Nombre d’images</option>
+      </select>
       </div>
       <div>
-        <p class="gx-eyebrow mb-3">${entity.search.filterLabel}</p>
+        <p class="gx-eyebrow mb-3">${entity.search.filterLabel} · Tous les tags sélectionnés</p>
         <div id="${entity.key}-tags-filter-container" class="flex flex-wrap gap-2"></div>
       </div>
     </div>
 
+    <button data-retry class="gx-btn gx-btn-ghost hidden">Chargement impossible · Réessayer</button>
     <div id="${entity.key}-search-results-container" class="gx-grid"></div>
+    <button data-more class="gx-btn gx-btn-ghost hidden w-full">Afficher la suite</button>
   `;
 
   const input = section.querySelector(`#${entity.key}-search-input`);
   const results = section.querySelector(`#${entity.key}-search-results-container`);
   const badge = section.querySelector(`#${entity.key}-counter-badge`);
 
-  let tagFilter = null;
+  const selected = new Set();
+  const sort = section.querySelector('select');
+  const more = section.querySelector('[data-more]');
+  const retry = section.querySelector('[data-retry]');
+  const batch = 24;
+  let limit = batch;
+  function resetResults() {
+    limit = batch;
+    render();
+  }
+  more.addEventListener('click', () => {
+    limit += batch;
+    render(true);
+  });
+  sort.addEventListener('change', resetResults);
   let loading = true;
+  let dirty = true;
 
   section.querySelector('[data-add]').addEventListener('click', () => onAdd && onAdd());
 
@@ -59,15 +85,17 @@ export function createSearchPage({ entity, getItems, getAllTags, onOpenDetail, o
   const filter = createTagFilter({
     container: section.querySelector(`#${entity.key}-tags-filter-container`),
     onSelect: (tag) => {
-      tagFilter = tag;
-      render();
+      if (tag === null) selected.clear();
+      else if (selected.has(tag)) selected.delete(tag);
+      else selected.add(tag);
+      resetResults();
       renderTags();
       animateResults();
     },
   });
 
   function renderTags() {
-    filter.render(getAllTags(), tagFilter);
+    filter.render(getAllTags(), selected);
   }
 
   /** Squelettes affichés pendant les requêtes Supabase. */
@@ -88,46 +116,78 @@ export function createSearchPage({ entity, getItems, getAllTags, onOpenDetail, o
       .join('');
   }
 
-  function render() {
+  function render(append = false) {
+    more.classList.add('hidden');
     if (loading) {
       renderSkeleton();
       return;
     }
 
-    const query = (input.value || '').toLowerCase();
+    const query = searchText(input.value.trim());
     const items = getItems();
 
-    const filtered = items.filter((item) => {
-      const matchesQuery =
-        item.name.toLowerCase().includes(query) ||
-        (item.description && item.description.toLowerCase().includes(query));
-      const matchesTag = tagFilter === null || (item.tags && item.tags.includes(tagFilter));
-      return matchesQuery && matchesTag;
-    });
+    const filtered = items.map((item, index) => ({ item, index })).filter(({ item }) =>
+      (!query || searchText([item.name, item.description, ...item.tags].join(' ')).includes(query)) &&
+      [...selected].every(tag => item.tags.includes(tag))
+    );
+    const value = item => {
+      if (sort.value === 'rating') return Number(item.rating) || 0;
+      if (sort.value === 'images') return item.images?.length || 0;
+      return Date.parse(item.created_at) || Number(item.id) || 0;
+    };
+    filtered.sort(({ item: a }, { item: b }) => sort.value === 'name'
+      ? a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }) : value(b) - value(a));
 
     badge.textContent = `${filtered.length} ${entity.search.counterLabel}${filtered.length > 1 ? 's' : ''}`;
 
-    results.innerHTML = '';
+    if (!append) results.innerHTML = '';
+    if (!items.length && retry.onclick) return;
     if (filtered.length === 0) {
+      const hasFilter = query || selected.size;
       results.innerHTML = `
         <div class="col-span-full flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-line bg-surface/50 py-16 text-center">
           <span class="text-muted/60">${icon('layers', 'h-7 w-7')}</span>
-          <p class="text-xs italic text-muted">${entity.search.emptyText}</p>
+          <p class="text-sm text-fg">${hasFilter ? 'Aucun résultat pour ces critères.' : entity.search.emptyText}</p>
+          ${hasFilter ? '<button type="button" class="gx-btn gx-btn-ghost">Effacer la recherche et les filtres</button>' : ''}
         </div>`;
+      results.querySelector('button')?.addEventListener('click', () => {
+        input.value = '';
+        selected.clear();
+        renderTags();
+        render();
+        input.focus();
+      });
       return;
     }
 
-    filtered.forEach((item) => {
-      results.appendChild(createCard(entity, item, items.indexOf(item), onOpenDetail));
+    const start = results.childElementCount;
+    filtered.slice(start, limit).forEach(({ item, index }) => {
+      results.appendChild(createCard(entity, item, index, onOpenDetail));
     });
+    more.classList.toggle('hidden', filtered.length <= limit);
+    if (append) results.children[start]?.focus({ preventScroll: true });
   }
 
-  input.addEventListener('input', render);
+  input.addEventListener('input', resetResults);
 
   return {
     section,
+    show() {
+      if (!dirty) return;
+      dirty = false;
+      render();
+      if (!loading) renderTags();
+    },
+    setError(reload) {
+      retry.onclick = reload;
+      retry.classList.toggle('hidden', !reload);
+    },
     setLoading(value) {
+      retry.disabled = value;
+      results.setAttribute('aria-busy', String(value));
       loading = value;
+      dirty = section.classList.contains('hidden');
+      if (dirty) return;
       render();
       // Les tags ne sont connus qu'après la réponse Supabase : on reconstruit
       // la barre de filtres dès que le chargement se termine.

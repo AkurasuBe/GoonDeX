@@ -31,12 +31,20 @@
 }
 
 @layer base {
+  :is(button, a, [role="button"]):focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-accent;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .gx-btn:enabled:hover {
+      transform: translateY(-1px);
+    }
+  }
   :root {
     --gx-sidebar-w: 260px;
     /* Retrait gauche des items de navigation (aligné sur px-3 en mode déplié). */
     --gx-nav-pl: 12px;
     /* Durée + courbe partagées par la barre latérale et le décalage du contenu. */
-    --gx-sidebar-dur: 300ms;
+    --gx-sidebar-dur: 240ms;
     --gx-ease: cubic-bezier(0.22, 1, 0.36, 1);
     /* Largeur minimale d'une colonne d'aperçu (pilotée par les préférences). */
     --gx-card-min: 200px;
@@ -54,9 +62,7 @@
      tiroir, toujours en pleine largeur et avec ses libellés. */
   @media (min-width: 1024px) {
     html[data-sidebar='collapsed'] {
-      --gx-sidebar-w: 76px;
-      /* Centre l'icône (18px) dans la barre : ((76 - 18) / 2) - 12 (padding du <nav>). */
-      --gx-nav-pl: calc((var(--gx-sidebar-w) - 18px) / 2 - 12px);
+      --gx-sidebar-w: 64px;
     }
   }
 
@@ -166,8 +172,6 @@
   }
   .gx-nav-item {
     @apply relative flex w-full items-center gap-3 overflow-hidden rounded-lg py-2.5 pr-3 text-[13px] font-medium text-muted hover:bg-elevated hover:text-fg;
-    /* Le retrait gauche suit la largeur de la barre : l'icône reste centrée
-       en mode replié et parfaitement alignée en mode déplié, sans saut. */
     padding-left: var(--gx-nav-pl);
     transition: padding-left var(--gx-sidebar-dur) var(--gx-ease), background-color 200ms var(--gx-ease),
       color 200ms var(--gx-ease);
@@ -188,7 +192,7 @@
   .gx-menu {
     @apply rounded-xl border border-line bg-surface p-1.5 shadow-lift;
     transform-origin: top left;
-    animation: gx-menu-in 160ms var(--gx-ease);
+    animation: gx-menu-in 180ms var(--gx-ease);
   }
   .gx-menu-item {
     @apply flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-200 hover:bg-elevated;
@@ -204,6 +208,7 @@
   /* Sur mobile, on conserve deux colonnes quelle que soit la préférence. */
   @media (max-width: 639px) {
     .gx-grid {
+      gap: 0.75rem;
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
@@ -213,18 +218,35 @@
     @apply flex w-full items-center gap-3 overflow-hidden rounded-lg px-3 py-2.5 text-[13px] font-medium text-muted transition-colors duration-200 hover:bg-elevated hover:text-fg;
   }
   @media (min-width: 1024px) {
-    /* En mode replié, les boutons du pied se recentrent sur l'icône. */
-    html[data-sidebar='collapsed'] .gx-account-btn {
+    /* Une colonne unique, du logo jusqu’aux actions du compte. */
+    html[data-sidebar='collapsed'] .gx-sidebar :is(nav, #gx-account, .gx-sidebar-head) {
+      padding-inline: 10px;
+      scrollbar-width: none;
+    }
+    html[data-sidebar='collapsed'] .gx-sidebar :is(.gx-nav-item, .gx-account-btn, #gx-sidebar-toggle) {
+      width: 44px;
+      height: 44px;
+      flex: none;
+      margin-inline: auto;
       justify-content: center;
       gap: 0;
-      padding-left: 0;
-      padding-right: 0;
+      padding: 0;
+    }
+    html[data-sidebar='collapsed'] .gx-sidebar button .gx-hide-collapsed,
+    html[data-sidebar='collapsed'] [data-user] .gx-hide-collapsed {
+      @apply sr-only;
+    }
+    html[data-sidebar='collapsed'] #gx-account > .flex {
+      flex-direction: column;
+    }
+    html[data-sidebar='collapsed'] #gx-sidebar-toggle img {
+      width: 36px;
     }
   }
 
   /* Entrées de la barre de navigation mobile */
   .gx-tab-item {
-    @apply flex flex-col items-center gap-1.5 py-2.5 text-[9px] font-medium uppercase tracking-[0.14em] text-muted transition-colors duration-200;
+    @apply flex flex-col items-center gap-1.5 py-2.5 text-[10px] font-medium sm:uppercase sm:tracking-[0.14em] text-muted transition-colors duration-200;
   }
   .gx-tab-item.is-active {
     @apply rounded-md bg-accent/10 text-accent;
@@ -241,6 +263,36 @@
   /* Boutons */
   .gx-btn {
     @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2.5 text-xs font-semibold tracking-wide transition-all duration-200 active:scale-[0.98];
+  }
+  .gx-score {
+    animation: gx-rise 220ms ease-out;
+  }
+  @media (pointer: coarse) {
+    .gx-btn, .gx-chip-toggle, .gx-nav-item, [data-add-image], [data-add-link], [data-stars] button {
+      min-height: 44px;
+      min-width: 44px;
+    }
+    [data-stars] { gap: 0; }
+    .gx-input { font-size: 16px; }
+  }
+  @media (max-width: 639px) {
+    #global-search-results {
+      left: auto;
+      width: calc(100vw - 2rem);
+    }
+    #app-main { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
+    #gx-up { bottom: calc(6rem + env(safe-area-inset-bottom)); }
+  }
+  #auth-modal { overflow-y: auto; }
+  #auth-modal > div { margin-block: auto; }
+  .gx-btn:disabled {
+    @apply cursor-wait opacity-70 shadow-none;
+  }
+  .gx-input {
+    min-width: 0;
+  }
+  .gx-input[aria-invalid="true"] {
+    @apply border-accent;
   }
   .gx-btn-primary {
     @apply bg-accent text-white hover:bg-accent-hover hover:shadow-glow;
@@ -281,7 +333,7 @@
 
   /* Apparition douce (pages, grilles filtrées) */
   .gx-fade {
-    animation: gx-rise 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: gx-rise 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
@@ -291,13 +343,10 @@
   :root {
     --gx-sidebar-dur: 0.01ms;
   }
-  .gx-sidebar,
-  .gx-shell,
-  .gx-nav-item,
-  .gx-nav-label,
-  .gx-hide-collapsed {
+  *, *::before, *::after {
     transition-duration: 0.01ms !important;
   }
+  .gx-score,
   .gx-fade,
   .gx-menu,
   .gx-skeleton::after {

@@ -2,7 +2,7 @@
 <html lang="fr" class="dark" data-sidebar="collapsed">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>GOON-DEX · Répertoire Collector des Artistes, Manhwas, Doujinshis &amp; Cosplayeuses</title>
     <meta name="description" content="Galerie privée et collaborative : artistes, manhwas, doujinshis et cosplayeuses, réunis dans une édition collector.">
 
@@ -17,7 +17,7 @@
     <div id="gx-drawer-overlay" class="fixed inset-0 z-30 hidden bg-[#070709]/70 backdrop-blur-sm lg:hidden"></div>
 
     <!-- ===================== COLONNE LATÉRALE COMPACTABLE ===================== -->
-    <aside id="app-sidebar" class="gx-sidebar fixed inset-y-0 left-0 z-40 flex -translate-x-full flex-col bg-[#1A0F13] shadow-[8px_0_30px_-14px_rgba(0,0,0,0.95)] lg:translate-x-0">
+    <aside id="app-sidebar" class="gx-sidebar fixed inset-y-0 left-0 z-40 flex -translate-x-full flex-col bg-surface shadow-[8px_0_30px_-14px_rgba(0,0,0,0.95)] lg:translate-x-0">
         <div class="gx-sidebar-head flex h-16 shrink-0 items-center gap-2.5 px-4">
             <button id="gx-sidebar-toggle" type="button" class="flex shrink-0 items-center justify-center rounded-lg p-1 transition-colors duration-200 hover:bg-elevated" aria-label="Déplier le panneau" title="Déplier le panneau">
                 <img src="./favicon.png" alt="GOON-DEX" decoding="async" data-no-fallback class="h-9 w-auto max-w-full object-contain">
@@ -63,13 +63,13 @@
         <!-- En-tête épuré + recherche globale -->
         <header class="sticky top-0 z-30 bg-surface/85 backdrop-blur-xl">
             <div class="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
-                <button id="gx-drawer-open" type="button" class="flex h-9 w-9 items-center justify-center rounded-lg border border-line text-muted transition-colors duration-200 hover:border-accent/60 hover:text-fg lg:hidden" aria-label="Ouvrir le menu" data-icon="menu" data-icon-class="h-5 w-5"></button>
+                <button id="gx-drawer-open" aria-expanded="false" aria-controls="app-sidebar" type="button" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line text-muted transition-colors duration-200 hover:border-accent/60 hover:text-fg lg:hidden" aria-label="Ouvrir le menu" data-icon="menu" data-icon-class="h-5 w-5"></button>
 
-                <img src="./logo.png" alt="GOON-DEX" decoding="async" data-no-fallback class="h-7 w-auto max-w-[130px] object-contain lg:hidden">
+                <img src="./logo.png" alt="GOON-DEX" decoding="async" data-no-fallback class="h-7 w-auto max-w-[22vw] object-contain sm:max-w-[130px] lg:hidden">
 
-                <div class="relative ml-auto w-full max-w-md">
+                <div class="relative ml-auto min-w-0 flex-1 max-w-md">
                     <span data-icon="search" data-icon-class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"></span>
-                    <input id="global-search-input" type="text" autocomplete="off" class="gx-input pl-10" placeholder="Rechercher dans tout le répertoire…">
+                    <input id="global-search-input" aria-label="Recherche globale" type="text" autocomplete="off" class="gx-input pl-10" placeholder="Rechercher dans tout le répertoire…">
                     <div id="global-search-results" class="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-40 hidden"></div>
                 </div>
             </div>
@@ -117,6 +117,14 @@
                     </div>
                     <div id="home-latest" class="mt-5 gx-grid"></div>
                 </div>
+
+                <section class="mx-auto mt-14 max-w-5xl" aria-labelledby="leaderboard-title">
+                    <h2 id="leaderboard-title" class="text-base font-semibold tracking-tight text-fg">Fapometer Leaderboard</h2>
+                    <div id="home-leaderboard" class="mt-5 overflow-hidden rounded-xl border border-white/[0.06] bg-[#0E0E12] text-sm text-muted" aria-live="polite">
+                        <span class="sr-only">Chargement du classement…</span>
+                        <div aria-hidden="true" class="space-y-5 p-5"><div class="gx-skeleton h-4"></div><div class="gx-skeleton h-4 w-4/5"></div><div class="gx-skeleton h-4 w-3/5"></div></div>
+                    </div>
+                </section>
             </section>
 
             <!-- Les pages Recherche / Détail / Ajout / Modification sont générées
@@ -126,7 +134,9 @@
     </div>
 
     <!-- ===================== NAVIGATION (MOBILE) ===================== -->
-    <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur-xl lg:hidden">
+    <div id="gx-tip" aria-hidden="true" class="pointer-events-none fixed left-[72px] z-50 hidden max-w-xs truncate rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg shadow-lift"></div>
+    <button id="gx-up" type="button" aria-label="Retour en haut" class="gx-btn gx-btn-ghost fixed bottom-24 right-4 z-20 hidden h-11 w-11 !text-lg lg:bottom-6">↑</button>
+    <nav class="fixed inset-x-0 bottom-0 pb-[env(safe-area-inset-bottom)] z-30 border-t border-line bg-surface/95 backdrop-blur-xl lg:hidden">
         <div class="grid grid-cols-5">
             <button type="button" data-page="home" data-nav="home" class="gx-tab-item">
                 <span data-icon="home" data-icon-class="h-[19px] w-[19px]"></span>
@@ -158,7 +168,7 @@
     <div id="gx-prefs-menu" role="menu" aria-label="Taille des aperçus" class="gx-menu fixed z-50 hidden w-44"></div>
 
     <!-- ===================== MODALE CONNEXION / INSCRIPTION ===================== -->
-    <div id="auth-modal" class="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-[#070709]/85 p-4 opacity-0 backdrop-blur-xl transition-opacity duration-300">
+    <div id="auth-modal" inert role="dialog" aria-modal="true" aria-labelledby="auth-title" class="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-[#070709]/85 p-4 opacity-0 backdrop-blur-xl transition-opacity duration-200">
         <div class="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 shadow-lift">
             <div class="flex items-start justify-between gap-4">
                 <div>
@@ -188,20 +198,20 @@
     </div>
 
     <!-- ===================== LIGHTBOX ===================== -->
-    <div id="lightbox-modal" class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-[#070709]/95 p-4 opacity-0 backdrop-blur-xl transition-opacity duration-300">
+    <div id="lightbox-modal" inert role="dialog" aria-modal="true" aria-label="Galerie" class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-[#070709]/95 p-4 opacity-0 backdrop-blur-xl transition-opacity duration-200">
         <!-- Le wrapper épouse exactement la taille rendue de l'image : les flèches
              et le compteur restent donc collés au visuel (portrait, paysage, carré). -->
-        <div id="lightbox-inner" class="relative inline-flex max-h-[85vh] max-w-full items-center justify-center">
-            <img id="lightbox-img" src="" alt="Visuel agrandi" class="block h-auto max-h-[85vh] w-auto max-w-full scale-95 rounded-xl border border-line object-contain shadow-lift transition-transform duration-300">
+        <div id="lightbox-inner" class="relative flex h-[90svh] w-full items-center justify-center px-12 sm:px-20">
+            <img id="lightbox-img" src="" alt="Visuel agrandi" class="block h-auto max-h-[85vh] w-auto max-w-full scale-95 rounded-xl border border-line object-contain shadow-lift transition-transform duration-200">
 
-            <button id="lightbox-close" type="button" aria-label="Fermer" class="absolute -right-2 -top-2 flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-[#070709]/80 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/60 hover:text-fg">
+            <button id="lightbox-close" type="button" aria-label="Fermer" class="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-[#070709]/80 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/60 hover:text-fg">
                 <span data-icon="x" data-icon-class="h-4 w-4"></span>
             </button>
-            <button id="lightbox-prev" type="button" aria-label="Visuel précédent" class="absolute left-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg border border-line bg-[#070709]/80 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/60 hover:text-fg">
-                <span data-icon="chevronLeft" data-icon-class="h-5 w-5"></span>
+            <button id="lightbox-prev" type="button" aria-label="Visuel précédent" class="absolute left-0 top-1/2 flex h-11 w-11 sm:h-14 sm:w-14 -translate-y-1/2 items-center justify-center rounded-lg border border-line bg-[#070709]/80 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/60 hover:text-fg">
+                <span data-icon="chevronLeft" data-icon-class="h-7 w-7 sm:h-8 sm:w-8"></span>
             </button>
-            <button id="lightbox-next" type="button" aria-label="Visuel suivant" class="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg border border-line bg-[#070709]/80 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/60 hover:text-fg">
-                <span data-icon="chevronRight" data-icon-class="h-5 w-5"></span>
+            <button id="lightbox-next" type="button" aria-label="Visuel suivant" class="absolute right-0 top-1/2 flex h-11 w-11 sm:h-14 sm:w-14 -translate-y-1/2 items-center justify-center rounded-lg border border-line bg-[#070709]/80 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/60 hover:text-fg">
+                <span data-icon="chevronRight" data-icon-class="h-7 w-7 sm:h-8 sm:w-8"></span>
             </button>
             <div id="lightbox-counter" class="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-md border border-line bg-[#070709]/80 px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-muted backdrop-blur-sm"></div>
         </div>
