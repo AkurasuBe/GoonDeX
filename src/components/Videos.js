@@ -249,5 +249,8 @@ export function initVideos() {
       cards.clear();
     }
   });
-  registerPage('videos', render);
+  registerPage('videos', action => {
+    render();
+    if (action === 'add') edit(null);
+  });
 }

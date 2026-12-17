@@ -124,7 +124,8 @@ function initAddMenu() {
   const menu = document.getElementById('gx-add-menu');
   if (!toggle || !menu) return;
 
-  menu.innerHTML = ENTITIES.map(
+  const choices = [...ENTITIES, { key: 'videos', label: 'Vidéos', icon: 'play', tagline: 'Lien personnel' }];
+  menu.innerHTML = choices.map(
     (entity) => `
       <button type="button" role="menuitem" data-page="${entity.key}-add" class="gx-menu-item group">
         <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-accent/10 text-accent transition-colors duration-200 group-hover:border-accent/60" data-icon="${entity.icon}" data-icon-class="h-4 w-4"></span>
@@ -363,7 +364,8 @@ function wireNavigation() {
     }
 
     const pageBtn = target.closest('[data-page]');
-    if (pageBtn) switchPage(pageBtn.dataset.page);
+    if (pageBtn?.dataset.page === 'videos-add') switchPage('videos', 'add');
+    else if (pageBtn) switchPage(pageBtn.dataset.page);
   });
 }
 

@@ -46,9 +46,6 @@
             <button type="button" data-page="artists-search" data-nav="artists-search" class="gx-nav-item" title="Artistes">
                 <span class="shrink-0" data-icon="palette" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Artistes</span>
             </button>
-            <button type="button" class="gx-nav-item" data-page="videos" data-nav="videos" title="Vidéos">
-                <span class="shrink-0" data-icon="play"></span><span class="gx-hide-collapsed">Vidéos</span>
-            </button>
             <button type="button" data-page="manhwas-search" data-nav="manhwas-search" class="gx-nav-item" title="Manhwas">
                 <span class="shrink-0" data-icon="book" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Manhwas</span>
             </button>
@@ -57,6 +54,9 @@
             </button>
             <button type="button" data-page="cosplayeuses-search" data-nav="cosplayeuses-search" class="gx-nav-item" title="Cosplayeuses">
                 <span class="shrink-0" data-icon="crown" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Cosplayeuses</span>
+            </button>
+            <button type="button" class="gx-nav-item" data-page="videos" data-nav="videos" title="Vidéos">
+                <span class="shrink-0" data-icon="play"></span><span class="gx-hide-collapsed">Vidéos</span>
             </button>
 
             <p class="gx-nav-label gx-hide-collapsed mt-5">Nouvelles entrées</p>
@@ -117,13 +117,6 @@
 
                 <div id="home-collections" class="mx-auto mt-10 grid max-w-5xl gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
 
-                <section id="home-recent" hidden class="mx-auto mt-10 max-w-5xl">
-                    <div class="mb-4 flex items-center justify-between gap-2">
-                        <h2 class="text-base font-semibold">Récemment consultés</h2>
-                        <button data-page="history" class="gx-btn gx-btn-ghost">Historique</button>
-                    </div>
-                    <div class="gx-grid"></div>
-                </section>
                 <!-- DERNIERS AJOUTS -->
                 <div class="mx-auto mt-14 max-w-5xl">
                     <div class="flex flex-wrap items-center justify-between gap-4">
@@ -137,6 +130,14 @@
                     </div>
                     <div id="home-latest" class="mt-5 gx-grid"></div>
                 </div>
+
+                <section id="home-recent" hidden class="mx-auto mt-10 max-w-5xl">
+                    <div class="mb-4 flex items-center justify-between gap-2">
+                        <h2 class="text-base font-semibold">Récemment consultés</h2>
+                        <button data-page="history" class="gx-btn gx-btn-ghost">Historique</button>
+                    </div>
+                    <div class="gx-grid"></div>
+                </section>
 
                 <section class="mx-auto mt-14 max-w-5xl" aria-labelledby="leaderboard-title">
                     <h2 id="leaderboard-title" class="text-base font-semibold tracking-tight text-fg">Fapometer Leaderboard</h2>
