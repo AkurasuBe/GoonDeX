@@ -5,13 +5,105 @@ import { starsHtml } from '../utils/stars.js';
 import { supabase } from '../services/supabaseClient.js';
 import { getProfile, onAuthChange } from '../utils/auth.js';
 
-function initLeaderboard() {
+function initLeaderboard(entities, getItems, onOpenItem) {
   const panel = document.getElementById('home-leaderboard');
   if (!panel) return;
   let request = 0;
   let viewer;
   let previous = new Map();
   let column = 'pseudo';
+  let selected = null;
+  const options = document.getElementById('ranking-options');
+  const info = document.getElementById('ranking-info');
+  const hint = info.textContent;
+  const contributions = [
+    { label: 'Contributions', hint: 'Nombre total de fiches ajoutées par utilisateur.' },
+    { label: 'Contributions · 7 jours', days: 7, hint: 'Fiches ajoutées au cours des 7 derniers jours.' },
+    { label: 'Polyvalence', categories: true, hint: 'Nombre de catégories différentes dans lesquelles chaque utilisateur a ajouté une fiche.' },
+  ];
+  for (const entity of [null, ...contributions, ...entities]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = entity?.label ?? 'Fapometer';
+    button.className = 'gx-btn gx-btn-ghost aria-pressed:bg-accent/15 aria-pressed:text-accent-hover';
+    button.setAttribute('aria-pressed', String(!entity));
+    button.onclick = () => {
+      selected = entity;
+      for (const child of options.children) child.setAttribute('aria-pressed', String(child === button));
+      info.textContent = entity?.hint ?? (entity ? 'Top 10 des fiches les mieux notées sur 5.' : hint);
+      refreshLeaderboard();
+    };
+    options.append(button);
+  }
+
+  function renderUsers(rows) {
+    const me = getProfile()?.username;
+    let rank = 1;
+    panel.innerHTML = `<ol class="divide-y divide-white/[0.06]">${rows.map(({ pseudo, score }, i) => {
+      if (i && rows[i - 1].score !== score) rank = i + 1;
+      return `
+      <li class="flex items-center gap-3 px-4 py-3 ${me && pseudo === me ? 'bg-accent/15 ring-1 ring-inset ring-accent/40' : ''} ${rank <= 3 ? 'bg-accent/5 font-semibold' : ''}">
+        <span class="w-9 shrink-0 text-center text-xs tabular-nums ${rank <= 3 ? 'rounded-md bg-accent/15 py-1 text-accent-hover' : ''}">${['1er', '2e', '3e'][rank - 1] ?? rank}</span>
+        <span class="min-w-0 flex-1 truncate text-fg">${escapeHtml(pseudo)}</span>${me && pseudo === me ? '<span class="text-xs text-accent-hover">Vous</span>' : ''}
+        <strong class="shrink-0 tabular-nums text-accent">${escapeHtml(String(score))}</strong>
+      </li>`;
+    }).join('')}</ol>`;
+  }
+
+  function renderContributors(mode) {
+    const now = Date.now();
+    const counts = new Map();
+    for (const { key } of entities) {
+      const seen = new Set();
+      for (const item of getItems(key) || []) {
+        const name = item.created_by?.trim();
+        if (!name || (mode.categories && seen.has(name))) continue;
+        if (mode.days) {
+          const age = now - Date.parse(item.created_at);
+          if (!(age >= 0 && age < mode.days * 86400000)) continue;
+        }
+        seen.add(name);
+        counts.set(name, (counts.get(name) || 0) + 1);
+      }
+    }
+    const rows = Array.from(counts, ([pseudo, score]) => ({ pseudo, score }))
+      .sort((a, b) => b.score - a.score || a.pseudo.localeCompare(b.pseudo, 'fr'));
+    if (!rows.length) {
+      panel.innerHTML = '<p class="p-4">Aucune contribution attribuée pour ce classement.</p>';
+      return;
+    }
+    renderUsers(rows.slice(0, 10));
+    const score = counts.get(getProfile()?.username);
+    if (score) {
+      const rank = rows.findIndex(row => row.score === score) + 1;
+      const unit = mode.categories ? 'catégorie' : 'fiche';
+      panel.insertAdjacentHTML('beforeend', `<p class="border-t border-line bg-accent/5 p-4 text-xs text-fg">Votre rang · #${rank} · ${score} ${unit}${score > 1 ? 's' : ''}</p>`);
+    }
+  }
+
+  function renderLocalRanking() {
+    if (!selected) return;
+    if (contributions.includes(selected)) return renderContributors(selected);
+    const entity = selected;
+    const rows = (getItems(entity.key) || []).filter(item => item.rating > 0)
+      .sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name, 'fr')).slice(0, 10);
+    if (!rows.length) {
+      panel.innerHTML = '<p class="p-4">Aucune fiche notée pour le moment.</p>';
+      return;
+    }
+    let rank = 1;
+    panel.innerHTML = `<ol class="divide-y divide-white/[0.06]">${rows.map((item, i) => {
+      if (i && Number(item.rating) !== Number(rows[i - 1].rating)) rank = i + 1;
+      return `<li><button type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-accent/10">
+        <span class="w-9 text-center text-xs">#${rank}</span>
+        <span class="flex-1 truncate text-fg">${escapeHtml(item.name)}</span>
+        <strong class="text-accent">${Number(item.rating).toLocaleString('fr-FR')}/5</strong>
+      </button></li>`;
+    }).join('')}</ol>`;
+    panel.querySelectorAll('button').forEach((button, i) => {
+      button.onclick = () => onOpenItem(entity, rows[i]);
+    });
+  }
 
   async function personalRank(version) {
     const score = getProfile()?.fap_count;
@@ -36,6 +128,10 @@ function initLeaderboard() {
 
   async function refreshLeaderboard() {
     const version = ++request;
+    if (selected) {
+      panel.setAttribute('aria-busy', 'false');
+      return renderLocalRanking();
+    }
     panel.setAttribute('aria-busy', 'true');
     try {
       let result = await topTen(column);
@@ -53,17 +149,7 @@ function initLeaderboard() {
         </div>`;
         return;
       }
-      const me = getProfile()?.username;
-      let rank = 1;
-      panel.innerHTML = `<ol class="divide-y divide-white/[0.06]">${result.data.map(({ pseudo, fap_count }, i) => {
-        if (i && result.data[i - 1].fap_count !== fap_count) rank = i + 1;
-        return `
-        <li class="flex items-center gap-3 px-4 py-3 ${me && pseudo === me ? 'bg-accent/15 ring-1 ring-inset ring-accent/40' : ''} ${rank <= 3 ? 'bg-accent/5 font-semibold' : ''}">
-          <span class="w-9 shrink-0 text-center text-xs tabular-nums ${rank <= 3 ? 'rounded-md bg-accent/15 py-1 text-accent-hover' : ''}">${['1er', '2e', '3e'][rank - 1] ?? rank}</span>
-          <span class="min-w-0 flex-1 truncate text-fg">${escapeHtml(pseudo)}</span>${me && pseudo === me ? '<span class="text-xs text-accent-hover">Vous</span>' : ''}
-          <strong class="shrink-0 tabular-nums text-accent">${escapeHtml(String(fap_count))}</strong>
-        </li>`;
-      }).join('')}</ol>`;
+      renderUsers(result.data.map(({ pseudo, fap_count }) => ({ pseudo, score: fap_count })));
       const scores = panel.querySelectorAll('strong');
       result.data.forEach(({ pseudo, fap_count }, i) => {
         if (previous.has(pseudo) && previous.get(pseudo) !== fap_count) scores[i].classList.add('gx-score');
@@ -89,7 +175,7 @@ function initLeaderboard() {
     viewer = id;
     refreshLeaderboard();
   });
-  return refreshLeaderboard;
+  return { refreshLeaderboard, renderLocalRanking };
 }
 
 const LATEST_COUNT = 4;
@@ -108,7 +194,7 @@ export function createHomeDashboard({ entities, getItems, onOpenItem }) {
 
   let latestItems = [];
   let loading = true;
-  const refreshLeaderboard = initLeaderboard();
+  const { refreshLeaderboard, renderLocalRanking } = initLeaderboard(entities, getItems, onOpenItem) || {};
 
   /* --- 1. Cartes de catégories (badge doré → badge accent) --- */
   collectionsEl.innerHTML = entities
@@ -234,6 +320,7 @@ export function createHomeDashboard({ entities, getItems, onOpenItem }) {
 
   function refresh() {
     renderCounters();
+    renderLocalRanking?.();
     if (!loading) renderLatest();
   }
 

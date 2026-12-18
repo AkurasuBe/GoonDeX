@@ -334,6 +334,9 @@ function initAccount() {
   window.addEventListener('scroll', hidePrefs, true);
 
   // Suit la connexion / déconnexion et adopte la préférence du profil.
+  document.addEventListener('gx:cooldown', ({ detail }) => {
+    toast.info(`Prochain point Fapometer dans ${Math.floor(detail / 60)} min ${detail % 60} s.`);
+  });
   document.addEventListener('gx:fap', ({ detail }) => {
     const count = accountEl.querySelector('#gx-fap-count');
     if (count) {

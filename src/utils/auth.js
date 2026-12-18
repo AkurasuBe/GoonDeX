@@ -80,17 +80,41 @@ async function loadProfile(userId, fallbackUsername) {
   };
 }
 
+const pendingFaps = new Set();
+const nextFap = new Map();
+
+function showCooldown(until) {
+  const seconds = Math.ceil((until - Date.now()) / 1000);
+  document.dispatchEvent(new CustomEvent('gx:cooldown', { detail: seconds }));
+  return null;
+}
+
 export async function incrementFap() {
   const user = currentUser;
-  if (!user) return null;
-  const { data, error } = await supabase.rpc('increment_fap');
-  if (error) throw error;
-  if (!Number.isInteger(data)) return null;
-  if (currentUser?.id === user.id && data > (currentProfile?.fap_count ?? -1)) {
-    currentProfile = { ...(currentProfile || user), fap_count: data };
-    document.dispatchEvent(new CustomEvent('gx:fap', { detail: data }));
+  if (!user || pendingFaps.has(user.id)) return null;
+  const key = 'gx:next-fap:' + user.id;
+  let until = nextFap.get(key) || 0;
+  try { until = Math.max(until, Number(localStorage.getItem(key)) || 0); } catch {}
+  if (until > Date.now()) return showCooldown(until);
+  pendingFaps.add(user.id);
+  try {
+    const { data, error } = await supabase.rpc('increment_fap');
+    const blocked = error?.message === 'fap_cooldown';
+    if (error && !blocked) throw error;
+    if (!blocked && !Number.isInteger(data)) return null;
+    until = Date.now() + (blocked ? Number(error.details) : 300) * 1000;
+    nextFap.set(key, until);
+    try { localStorage.setItem(key, String(until)); } catch {}
+    if (currentUser?.id !== user.id) return null;
+    if (blocked) return showCooldown(until);
+    if (data > (currentProfile?.fap_count ?? -1)) {
+      currentProfile = { ...(currentProfile || user), fap_count: data };
+      document.dispatchEvent(new CustomEvent('gx:fap', { detail: data }));
+    }
+    return data;
+  } finally {
+    pendingFaps.delete(user.id);
   }
-  return data;
 }
 
 async function refreshProfile(user) {
