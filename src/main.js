@@ -688,6 +688,24 @@ function init() {
   const shared = { entries: shelves.entries, open: openEntityItem, ready, login: () => authModal.open('signin') };
   initDiscovery({ entities: ENTITIES, ...shared, isModerator: () => community?.isModerator() === true });
   initProfile(shared);
+  let quiz;
+  registerLazyPage('quiz', () => {
+    const section = document.createElement('section');
+    section.id = 'page-quiz';
+    section.className = 'page hidden mx-auto max-w-5xl';
+    return section;
+  }, async () => {
+    const section = document.getElementById('page-quiz');
+    if (!quiz) section.textContent = 'Chargement du jeu…';
+    try {
+      const [{ createArtistQuiz }] = await Promise.all([import('./components/ArtistQuiz.js'), ready()]);
+      if (section.classList.contains('hidden')) return;
+      quiz ??= createArtistQuiz(section, () => store.artists || [], item => openEntityItem(ENTITIES.find(e => e.key === 'artists'), item));
+      quiz();
+    } catch {
+      section.textContent = 'Jeu indisponible. Actualise la page pour réessayer.';
+    }
+  });
   initSettings(shared);
   community = initCommunity(shared);
   initBoosterRoutes({ ...shared, entities: ENTITIES, verifyModerator: community.verifyModerator });

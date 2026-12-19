@@ -1,0 +1,30 @@
+.aq-header,.aq-search,.aq-actions,.aq-score {display:flex;align-items:center;gap:10px}
+.aq-header {justify-content:space-between;margin-bottom:24px;flex-wrap:wrap}
+.aq-header h1 {font-size:clamp(28px,4vw,42px);line-height:1.2;font-weight:800;letter-spacing:-.045em}
+.aq-score {border:1px solid #ffffff16;border-radius:24px;padding:6px 8px 6px 16px;color:#c0c0cb;font-size:13px}
+.aq-score b {min-width:30px;text-align:center;border-radius:20px;padding:5px;background:#e11d4826;color:#ff7291}
+.aq-game {display:grid;grid-template-columns:1.15fr 1fr;gap:24px;align-items:start}
+.aq-image {height:clamp(340px,65dvh,670px);display:grid;place-items:center;background:radial-gradient(ellipse at center,#36121f,#0e0e12 76%);color:#aaa9bf;overflow:hidden;border:1px solid #ffffff1a;border-radius:20px}
+.aq-image {grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.aq-image img {width:100%;height:100%;object-fit:contain;min-height:0}
+.aq-panel {padding:clamp(16px,2.4vw,30px);min-width:0}
+.aq-panel h2 {font-size:23px;font-weight:750;letter-spacing:-.03em;margin:8px 0}
+.aq-panel form {margin-top:22px}
+.aq-panel [hidden] {display:none}
+.aq-search button {height:44px}
+#aq-list {background:#17171f;border:1px solid #ffffff1a;border-radius:12px;max-height:220px;overflow:auto;margin-top:6px}
+#aq-list [role=option] {padding:11px 14px;cursor:pointer;font-size:14px;overflow-wrap:anywhere}
+#aq-list [aria-selected=true] {background:#e11d4826;color:#ff9daf;box-shadow:inset 3px 0 #f43f5e}
+#aq-list [role=option]:hover {background:#ffffff12}
+.aq-message {color:#ffd4dd;font-weight:600;overflow-wrap:anywhere;margin-top:18px}
+.aq-message:empty {display:none}
+.aq-panel li {margin-top:8px;border-radius:10px;padding:9px 12px;color:#ff809c;background:#e11d4814;overflow-wrap:anywhere}
+.aq-panel .aq-win {color:#6ee7b7}
+.aq-panel li.aq-win {background:#10b98114}
+.aq-actions {flex-wrap:wrap;margin-top:20px}
+@media(max-width:850px){
+  .aq-game {grid-template-columns:minmax(0,1fr);gap:14px}
+  .aq-header {margin-bottom:14px}
+  .aq-image {height:clamp(215px,39dvh,440px)}
+  .aq-score {font-size:12px}
+}

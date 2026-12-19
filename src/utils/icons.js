@@ -3,6 +3,7 @@
  * Remplace tous les emojis de l'ancienne interface.
  */
 const PATHS = {
+  quiz: '<path d="M7 4h10a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4Z"/><path d="M9.6 9a2.45 2.45 0 1 1 3.8 2.1Q12 12 12 13.2M12 16h.01"/>',
   play: '<rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3Z"/>',
   bell: '<path d="M18 8a6 6 0 0 0-12 0c0 6-3 7-3 9h18c0-2-3-3-3-9M10 21a3 3 0 0 0 4 0"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
