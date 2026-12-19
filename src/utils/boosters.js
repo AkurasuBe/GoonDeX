@@ -1,7 +1,19 @@
 export const ranks = ['Commune', 'Peu commune', 'Rare', 'Épique', 'Légendaire', 'Mythique'];
 
 // Mirrors gx_artist_cards. Keep the original item for navigation to the artist.
-export async function cardEntries(entries) {
+// Library.entries() replaces the array whenever any source catalog changes.
+const snapshots = new WeakMap();
+export function cardEntries(entries) {
+  if (!snapshots.has(entries)) {
+    snapshots.set(entries, buildCards(entries).catch(error => {
+      snapshots.delete(entries);
+      throw error;
+    }));
+  }
+  return snapshots.get(entries);
+}
+
+function buildCards(entries) {
   const encoder = new TextEncoder();
   const cards = entries.flatMap(entry => {
     if (entry.entity.key !== 'artists') return [entry];

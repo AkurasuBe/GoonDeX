@@ -1,4 +1,4 @@
-import { registerPage, switchPage } from '../utils/router.js';
+import { switchPage } from '../utils/router.js';
 import { renderAlbum } from './GoonMaster.js';
 import { icon } from '../utils/icons.js';
 import './boosters.css';
@@ -10,15 +10,7 @@ import { escapeHtml, formatTag } from '../utils/dom.js';
 
 const colors = ['#cbd5e1', '#6ee7b7', '#60a5fa', '#c084fc', '#fbbf24', '#fb7185'];
 
-export function initBoosters({ entities, entries, ready, open, login, verifyModerator }) {
-  const logo = document.querySelector('#page-home h1 img');
-  const trigger = document.createElement('button');
-  trigger.className = 'select-none touch-manipulation';
-  logo.replaceWith(trigger);
-  trigger.append(logo);
-  const page = document.createElement('section');
-  page.id = 'page-boosters';
-  page.className = 'page hidden booth';
+export function initBoosters({ page, shelf, entities, entries, ready, open, login, verifyModerator }) {
   page.innerHTML = `<header><span class="bo-count"></span><h1 id="pack-title">Boosters <span>GoonMasters</span></h1>
       <div class="bo-tools">
         <button class="bo-album">Catalogue GoonMaster</button>
@@ -46,7 +38,6 @@ export function initBoosters({ entities, entries, ready, open, login, verifyMode
     </div>
     <footer>${ranks.map((r,i)=>`<span style="--ink:${colors[i]}">${r}</span>`).join('')}</footer>`;
   page.setAttribute('aria-labelledby', 'pack-title');
-  document.getElementById('app-main').append(page);
   const find = selector => page.querySelector(selector);
   const tagNames = item => [...new Set((item.tags || []).map(formatTag).filter(Boolean))];
   const pack = find('.bo-pack');
@@ -60,12 +51,8 @@ export function initBoosters({ entities, entries, ready, open, login, verifyMode
   const action = find('.bo-action');
   const skip = find('.bo-skip');
   const status = find('p');
-  let clicks = 0, reset, session = 0;
+  let session = 0;
   const audio = boosterAudio(find('.bo-sound'));
-  const shelf = document.createElement('section');
-  shelf.id = 'page-goonmaster';
-  shelf.className = 'page hidden mx-auto w-full max-w-[1216px]';
-  document.getElementById('app-main').append(shelf);
   let albumRequest = 0;
   const album = find('.bo-album');
   const quota = find('.bo-quota');
@@ -87,9 +74,11 @@ export function initBoosters({ entities, entries, ready, open, login, verifyMode
     if (error) throw error;
     return data;
   }
+  const indexes = new WeakMap();
   async function lookup() {
     const cards = await cardEntries(entries());
-    return new Map(cards.map(e => [e.key,e]));
+    if (!indexes.has(cards)) indexes.set(cards, new Map(cards.map(e => [e.key,e])));
+    return indexes.get(cards);
   }
   async function packState(album) {
     const [state, allowed] = await Promise.all([
@@ -113,7 +102,6 @@ export function initBoosters({ entities, entries, ready, open, login, verifyMode
     timer = setInterval(tick,1000);
     tick();
   }
-  registerPage('goonmaster', showAlbum);
   album.onclick = () => {
     switchPage('goonmaster');
   };
@@ -145,19 +133,10 @@ export function initBoosters({ entities, entries, ready, open, login, verifyMode
       if (token === albumRequest) shelf.textContent = 'Catalogue inaccessible. Vérifie la connexion et l’installation de boosters.sql.';
     }
   }
-  trigger.onclick = () => {
-    clearTimeout(reset);
-    reset = setTimeout(() => { clicks = 0; }, 900);
-    if (++clicks === 5) {
-      clicks = 0;
-      switchPage('boosters');
-    }
-  };
   function clearTeaser() {
     page.classList.remove('teasing');
     find('.bo-teaser')?.remove();
   }
-  registerPage('boosters',prepare);
   document.addEventListener('gx:navigate', () => {
     if (page.classList.contains('hidden')) return;
     clearTeaser();
@@ -259,15 +238,17 @@ export function initBoosters({ entities, entries, ready, open, login, verifyMode
       }
       const highest = Math.max(...state.cards.map(card => card.rank));
       page.style.setProperty('--glow', colors[highest]);
+      // Finish the router's entry motion before the pack takes over.
+      for (const animation of page.getAnimations()) {
+        if (animation.effect?.getComputedTiming().endTime < Infinity) animation.finish();
+      }
       page.classList.add('opening');
       quota.textContent = '';
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) audio.tear();
-      status.textContent = 'Ouverture…';
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-        await new Promise(resolve => setTimeout(resolve, 1530));
-      if (id !== session) return;
-      page.classList.add('dealt');
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduced) audio.tear();
+      status.textContent = 'Ouverture…';
+      // Start loading the actual card images while the wrapper is opening.
+      const opening = reduced ? null : new Promise(resolve => setTimeout(resolve, 1530));
       const progress = find('.bo-progress');
       const nodes = cards.map(({entry: {entity,item,number,total}, rank}, i) => {
         const theme = number ? 'Image ' + number + '/' + total : tagNames(item)[0] || entity.label;
@@ -278,7 +259,7 @@ export function initBoosters({ entities, entries, ready, open, login, verifyMode
         card.innerHTML = `<span class="bo-spin">
           <span class="bo-back"><span class="bo-seal"><span class="bo-mark"></span></span><small>GOON-DEX</small></span>
           <span class="bo-face">
-            <img draggable="false" src="${escapeHtml(item.images?.[0] || entity.placeholderImage)}" alt="">
+            <img decoding="async" draggable="false" src="${escapeHtml(item.images?.[0] || entity.placeholderImage)}" alt="">
             <strong>${ranks[rank]}</strong><i class="bo-badge"></i>
             <span><small>${escapeHtml(theme)}</small><b>${escapeHtml(item.name)}</b></span>
           </span></span>`;
@@ -289,6 +270,9 @@ export function initBoosters({ entities, entries, ready, open, login, verifyMode
         deal.append(card);
         return card;
       });
+      if (opening) await opening;
+      if (id !== session) return;
+      page.classList.add('dealt');
       let index = 0, finished = false, busy = false;
       function markSeen(i) {
         const thumb = progress.children[i];
@@ -454,4 +438,5 @@ export function initBoosters({ entities, entries, ready, open, login, verifyMode
       status.textContent = 'Tirage indisponible. Vérifie la connexion et réessaie.';
     }
   }
+  return { boosters: prepare, goonmaster: showAlbum };
 }

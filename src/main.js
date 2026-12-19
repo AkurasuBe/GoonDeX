@@ -1,4 +1,4 @@
-import { initBoosters } from './components/Boosters.js';
+import { initBoosterRoutes } from './components/BoosterRoutes.js';
 import { canonicalUrl } from './utils/duplicates.js';
 import { initProfile, avatarHtml } from './components/Profile.js';
 import { initSettings } from './components/Settings.js';
@@ -690,7 +690,7 @@ function init() {
   initProfile(shared);
   initSettings(shared);
   community = initCommunity(shared);
-  initBoosters({ ...shared, entities: ENTITIES, verifyModerator: community.verifyModerator });
+  initBoosterRoutes({ ...shared, entities: ENTITIES, verifyModerator: community.verifyModerator });
   let visitedHome = Boolean(location.hash);
   registerPage('home', () => {
     shelves.render();

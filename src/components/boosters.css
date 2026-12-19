@@ -1,3 +1,4 @@
+html:has(#page-boosters:not(.hidden)) {scrollbar-gutter:stable}
 .booth {
   --glow:#e11d48;
   --foil:linear-gradient(112deg,#15151a 4%,#323238 22%,#0e0e12 35%,#070709 51%,#3b151f 70%,#17171b 88%);
