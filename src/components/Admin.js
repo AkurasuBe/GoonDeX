@@ -1,4 +1,6 @@
 import { supabase } from '../services/supabaseClient.js';
+import { loadRarities } from '../services/rarities.js';
+import { cardEntries, ranks } from '../utils/boosters.js';
 
 export function initAdmin({ filters, queue, entries, open, loadReports }) {
   const tabs = document.createElement('div');
@@ -22,9 +24,11 @@ export function initAdmin({ filters, queue, entries, open, loadReports }) {
     b.onclick = action;
     return b;
   }
-  for (const [id,label] of Object.entries({reports:'Signalements', contributions:'Contributions', images:'Images', log:'Journal'})) {
+  let rarities, cards;
+  for (const [id,label] of Object.entries({reports:'Signalements', contributions:'Contributions', rarities:'Raretés', images:'Images', log:'Journal'})) {
     const tab = button(label, () => {
       active = id;
+      rarities = null;
       offset = 0;
       search.value = '';
       loadReports();
@@ -55,6 +59,7 @@ export function initAdmin({ filters, queue, entries, open, loadReports }) {
     search.hidden = panel.hidden || active === 'log';
     panel.replaceChildren();
     if (active === 'log') journal(token);
+    else if (active === 'rarities' && !rarities) fetchRanks(token);
     else if (!panel.hidden) contributions();
     return active;
   }
@@ -69,7 +74,7 @@ export function initAdmin({ filters, queue, entries, open, loadReports }) {
   function contributions() {
     const term = search.value.trim().toLowerCase();
     const images = active === 'images';
-    const list = entries().filter(({entity,item}) => {
+    const list = (active === 'rarities' ? cards : entries()).filter(({entity,item}) => {
       if (images && !item.images?.some(url => failed.has(url))) return false;
       return [item.name, entity.label, item.created_by].join(' ').toLowerCase().includes(term);
     });
@@ -77,14 +82,58 @@ export function initAdmin({ filters, queue, entries, open, loadReports }) {
     const count = document.createElement('p');
     count.textContent = list.length ? list.length + ' fiche(s)' : 'Aucune fiche correspondante.';
     panel.append(count);
-    for (const {entity,item} of list.slice(offset,offset+size)) {
-      const row = button([item.name,entity.label,item.created_by].filter(Boolean).join(' · '), () => open(entity,item));
+    for (const {entity,item,key,original,number,total} of list.slice(offset,offset+size)) {
+      const row = button([item.name,number && 'Image ' + number + '/' + total,entity.label,item.created_by].filter(Boolean).join(' · '), () => open(entity,original || item));
       row.className += ' w-full break-words !whitespace-normal !h-auto text-left';
-      panel.append(row);
+      if (active !== 'rarities') panel.append(row);
+      else {
+        const group = document.createElement('div');
+        group.className = 'flex flex-wrap items-center gap-2 sm:flex-nowrap';
+        const select = document.createElement('select');
+        select.className = 'gx-input sm:max-w-48';
+        select.setAttribute('aria-label', 'Rareté de ' + item.name);
+        ranks.forEach((name, i) => select.add(new Option(name, String(i))));
+        select.value = String(rarities.get(key) ?? 0);
+        const status = document.createElement('span');
+        status.setAttribute('role', 'status');
+        const values = rarities;
+        select.onchange = async () => {
+          select.disabled = true;
+          status.textContent = 'Enregistrement…';
+          const rarity = Number(select.value);
+          const { error } = await supabase.from('gx_rarities').upsert({entry_key: key, rarity});
+          if (error) select.value = String(values.get(key) ?? 0);
+          else values.set(key, rarity);
+          status.textContent = error ? 'Échec de l’enregistrement' : 'Enregistré';
+          select.disabled = false;
+        };
+        if (number) {
+          const preview = document.createElement('img');
+          preview.src = item.images[0];
+          preview.alt = item.name + ' · Image ' + number;
+          preview.className = 'h-24 w-20 shrink-0 rounded-lg object-cover';
+          select.setAttribute('aria-label', 'Rareté de ' + preview.alt);
+          group.append(preview);
+        }
+        group.append(row, select, status);
+        panel.append(group);
+      }
     }
     paginate(offset + size < list.length);
   }
-  search.oninput = () => { offset = 0; contributions(); };
+  async function fetchRanks(token) {
+    panel.textContent = 'Chargement…';
+    try {
+      const [values, catalog] = await Promise.all([loadRarities(), cardEntries(entries())]);
+      if (token !== request) return;
+      cards = catalog;
+      rarities = values;
+      contributions();
+    } catch {
+      if (token === request) panel.textContent = 'Raretés indisponibles. Vérifie la connexion et l’installation de boosters.sql.';
+    }
+  }
+  search.oninput = () => { offset = 0; show(); };
   async function journal(token) {
     panel.textContent = 'Chargement…';
     const {data,error} = await supabase.from('gx_activity')

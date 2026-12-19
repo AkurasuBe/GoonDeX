@@ -1,3 +1,4 @@
+import { initBoosters } from './components/Boosters.js';
 import { canonicalUrl } from './utils/duplicates.js';
 import { initProfile, avatarHtml } from './components/Profile.js';
 import { initSettings } from './components/Settings.js';
@@ -286,8 +287,8 @@ function initAccount() {
       const username = (profile && profile.username) || user.username || 'Utilisateur';
       accountEl.innerHTML = `
         <button type="button" data-user data-page="profile" data-nav="profile" aria-label="Mon profil" class="gx-account-btn" title="${escapeHtml(username)} · Fapometer ${profile?.fap_count ?? '—'}">
-          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[11px] font-semibold text-accent-hover">${avatarHtml(user)}</span>
-          <span class="gx-hide-collapsed min-w-0">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent/15 text-[11px] font-semibold text-accent-hover">${avatarHtml(user)}</span>
+          <span class="gx-hide-collapsed min-w-0 text-left">
             <span class="block truncate">${escapeHtml(username)}</span>
             <span class="block text-[11px] text-muted">Fapometer <strong id="gx-fap-count" aria-live="polite" class="text-accent tabular-nums">${profile?.fap_count ?? '—'}</strong></span>
           </span>
@@ -689,6 +690,7 @@ function init() {
   initProfile(shared);
   initSettings(shared);
   community = initCommunity(shared);
+  initBoosters({ ...shared, entities: ENTITIES, verifyModerator: community.verifyModerator });
   let visitedHome = Boolean(location.hash);
   registerPage('home', () => {
     shelves.render();

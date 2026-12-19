@@ -3,7 +3,7 @@ import { initAdmin } from './Admin.js';
 import { supabase } from '../services/supabaseClient.js';
 import { getCurrentUser, onAuthChange } from '../utils/auth.js';
 import { keyFor } from '../utils/library.js';
-import { registerPage } from '../utils/router.js';
+import { registerPage, switchPage } from '../utils/router.js';
 import { escapeHtml } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { createCard } from './Card.js';
@@ -26,6 +26,7 @@ export function initCommunity({ entries, open, ready, login }) {
   }
   const trends = page('trends', 'Tendances');
   const moderation = page('moderation', 'Administration');
+  moderation.hidden = true;
   const staffLink = document.querySelector('[data-nav="moderation"]');
   const highlights = document.getElementById('home-trends');
   trends.insertAdjacentHTML('beforeend', `<div class="flex flex-wrap gap-2">${Object.entries(rankings).map(([id,title]) =>
@@ -47,6 +48,33 @@ export function initCommunity({ entries, open, ready, login }) {
   let homeRows = [];
   const inbox = initNotifications({ section: page('notifications', 'Notifications'), entries, open, ready, refresh });
   let reportRequest = 0;
+  let roleRequest = 0;
+  function applyRole(allowed) {
+    moderator = allowed;
+    staffLink.hidden = !allowed;
+    staffLink.classList.toggle('hidden', !allowed);
+    syncStaffControls();
+    if (!allowed) {
+      moderation.hidden = true;
+      admin.hide();
+      queue.replaceChildren();
+    }
+  }
+  async function verifyModerator() {
+    const id = getCurrentUser()?.id;
+    const token = ++roleRequest;
+    if (!id) {
+      applyRole(false);
+      return false;
+    }
+    const { data, error } = await supabase.from('gx_moderators')
+      .select('user_id').eq('user_id', id).maybeSingle();
+    if (getCurrentUser()?.id !== id) return false;
+    const allowed = !error && data?.user_id === id;
+    if (token === roleRequest) applyRole(allowed);
+    if (error) throw error;
+    return allowed;
+  }
   const format = value => Number(value).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
 
   function refresh(force = false) {
@@ -59,7 +87,6 @@ export function initCommunity({ entries, open, ready, login }) {
         if (version !== revision) return;
         if (error || !Array.isArray(data?.items)) throw error || new Error('Données indisponibles');
         stats = new Map(data.items.map(row => [row.key, row]));
-        moderator = data.moderator === true && !!getCurrentUser();
         loaded = true;
         ready().then(() => {
           if (version === revision) inbox.update(stats);
@@ -67,14 +94,10 @@ export function initCommunity({ entries, open, ready, login }) {
         expires = Date.now() + 60000;
       } catch {
         if (version !== revision) return;
-        moderator = false;
         expires = Date.now() + 30000;
       } finally {
         if (version === revision) {
           pending = null;
-          staffLink.classList.toggle('hidden', !moderator);
-          syncStaffControls();
-          if (!moderator) admin.hide();
           if (current?.panel.isConnected) showScore(current);
           renderTrends();
         }
@@ -257,16 +280,20 @@ export function initCommunity({ entries, open, ready, login }) {
   async function loadReports() {
     const token = ++reportRequest;
     queue.textContent = 'Chargement…';
-    await Promise.all([ready(), refresh()]);
+    await ready();
+    if (token !== reportRequest || moderation.classList.contains('hidden')) return;
+    let allowed;
+    try { allowed = await verifyModerator(); }
+    catch { allowed = false; }
     if (token !== reportRequest) return;
-    if (moderator && admin.show() !== 'reports') return;
-    if (!moderator) admin.hide();
-    if (!moderator) {
-      queue.textContent = 'Cette page est réservée à la modération.';
+    if (!allowed || !moderator) {
+      if (!moderation.classList.contains('hidden')) switchPage('home', null, true);
       return;
     }
+    moderation.hidden = false;
+    if (admin.show() !== 'reports') return;
     const { data, error } = await supabase.from('gx_reports').select(fields).eq('status', filters.value).order('created_at', { ascending: false });
-    if (token !== reportRequest) return;
+    if (token !== reportRequest || !moderator) return;
     queue.textContent = error ? 'Chargement impossible.' : data.length ? '' : 'Aucun signalement dans cette catégorie.';
     if (error) return;
     const lookup = new Map(entries().map(e => [e.key,e]));
@@ -295,7 +322,10 @@ export function initCommunity({ entries, open, ready, login }) {
     }
   }
   filters.onchange = loadReports;
-  registerPage('moderation', loadReports);
+  registerPage('moderation', () => {
+    moderation.hidden = true;
+    return loadReports();
+  });
   onAuthChange(user => {
     const id = user?.id ?? null;
     if (id === viewer) return;
@@ -305,18 +335,19 @@ export function initCommunity({ entries, open, ready, login }) {
     reportRequest++;
     pending = null;
     expires = 0;
-    loaded = moderator = false;
+    loaded = false;
+    roleRequest++;
     stats.clear();
-    admin.hide();
-    syncStaffControls();
-    queue.replaceChildren();
-    staffLink.classList.add('hidden');
+    applyRole(false);
     if (current?.panel.isConnected) showScore(current);
     for (const form of main.querySelectorAll('aside details form')) form.reset();
     setTimeout(() => {
       if (!moderation.classList.contains('hidden')) loadReports();
-      else if (!trends.classList.contains('hidden') || current?.panel.isConnected || history.state?.pageId === 'home' || id) refresh();
+      else {
+        if (id) verifyModerator().catch(() => {});
+        if (!trends.classList.contains('hidden') || current?.panel.isConnected || history.state?.pageId === 'home' || id) refresh();
+      }
     }, 0);
   });
-  return { decorate, isModerator: () => moderator, home: async () => { await ready(); await refresh(); renderTrends(); } };
+  return { decorate, verifyModerator, isModerator: () => moderator, home: async () => { await ready(); await refresh(); renderTrends(); } };
 }

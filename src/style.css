@@ -394,7 +394,8 @@ html[data-layout="list"] .gx-card .aspect-\[5\/7\] > span { display: none; }
   animation: none !important;
 }
 
-[data-delete][hidden], #page-moderation [hidden] { display: none !important; }
+[data-delete][hidden], #page-moderation [hidden], #page-moderation[hidden],
+[data-nav="moderation"][hidden] { display: none !important; }
 
 [data-follow][hidden] { display: none !important; }
 [data-follow], #page-social button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; height: auto; }

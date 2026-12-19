@@ -17,7 +17,7 @@ function imageUrl(value) {
 
 export function avatarHtml(user, size = 'h-4 w-4') {
   const src = imageUrl(user.avatar);
-  if (src) return `<img alt="" referrerpolicy="no-referrer" class="h-full w-full rounded-full object-cover" src="${escapeHtml(src)}">`;
+  if (src) return `<img alt="" referrerpolicy="no-referrer" class="block h-full min-h-0 w-full min-w-0 rounded-full object-cover" src="${escapeHtml(src)}">`;
   if (user.avatar !== 'initial' && Object.hasOwn(avatars, user.avatar)) return icon(user.avatar, size);
   return escapeHtml((user.name || getUsername()).slice(0, 1).toUpperCase());
 }
@@ -118,19 +118,15 @@ export function initProfile({ entries, ready, login, open }) {
     page.innerHTML = `
       <div class="gx-panel space-y-5 p-5 sm:p-7">
         <div class="flex items-center gap-4">
-          <div class="grid h-16 w-16 shrink-0 place-items-center rounded-full border border-accent/40 bg-accent/10 text-2xl text-accent-hover">${avatarHtml(user, 'h-8 w-8')}</div>
+          <button type="button" class="relative h-16 w-16 shrink-0 rounded-full" data-edit-avatar aria-haspopup="dialog" aria-label="Modifier ma photo de profil" title="Modifier ma photo de profil">
+            <span class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-accent/40 bg-accent/10 text-2xl text-accent-hover">${avatarHtml(user, 'h-8 w-8')}</span>
+            <span class="absolute bottom-0 right-0 grid h-6 w-6 place-items-center rounded-full border-2 border-surface bg-accent text-white">${icon('pencil','h-3 w-3')}</span>
+          </button>
           <div class="min-w-0"><p class="gx-eyebrow">Mon profil</p>
             <h1 class="my-1 break-words text-2xl font-semibold">${escapeHtml(username)}</h1>
             <p class="text-xs text-muted">${validDate ? 'Membre depuis le ' + joined.toLocaleDateString('fr-FR') : 'Compte connecté'}</p>
           </div>
         </div>
-        <div class="flex flex-wrap gap-2" role="group" aria-label="Choisir mon avatar">
-          ${Object.entries(avatars).map(([id, label]) => `<button data-avatar="${id}" title="${label}" aria-label="${label}" aria-pressed="${id === (user.avatar || 'initial')}" class="gx-btn gx-btn-ghost h-11 w-11 !p-0 aria-pressed:border-accent aria-pressed:text-accent-hover">${avatarHtml({avatar:id})}</button>`).join('')}
-        </div>
-        <form class="flex flex-wrap gap-2" data-picture>
-          <input required type="url" aria-label="Adresse HTTPS de l’avatar" placeholder="https://…/avatar.jpg" class="gx-input min-w-0 flex-auto sm:!w-auto" maxlength="1500" value="${escapeHtml(imageUrl(user.avatar))}">
-          <button class="gx-btn gx-btn-ghost">Utiliser cette image</button>
-        </form>
         <div class="space-y-2 rounded-xl border border-line bg-night p-4">
           <label class="flex items-center gap-3 text-sm font-medium">
             <input data-public type="checkbox" class="h-4 w-4 accent-accent" ${options?.visible ? 'checked' : ''} ${!options || syncing ? 'disabled' : ''}> Profil public
@@ -179,30 +175,62 @@ export function initProfile({ entries, ready, login, open }) {
       try { await navigator.clipboard.writeText(url.href); toast.success('Lien copié.'); }
       catch { prompt('Lien public', url.href); }
     });
-    page.querySelector('[data-picture]').onsubmit = async e => {
-      e.preventDefault();
-      const form = e.currentTarget;
-      const src = imageUrl(form.querySelector('input').value);
-      if (!src) return toast.error('Utilisez une adresse HTTPS valide.');
-      form.querySelector('button').disabled = true;
+    page.querySelector('[data-edit-avatar]').onclick = () => editAvatar(user);
+  }
+
+  const picker = document.createElement('dialog');
+  picker.className = 'gx-panel m-auto w-[92vw] max-w-md space-y-5 p-5 text-fg backdrop:bg-black/75 backdrop:backdrop-blur-sm';
+  picker.setAttribute('aria-labelledby', 'gx-picture-title');
+  document.body.append(picker);
+  document.addEventListener('gx:navigate', () => picker.close());
+
+  function editAvatar(user) {
+    picker.innerHTML = `
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="gx-picture-title" class="text-lg font-semibold">Photo de profil</h2>
+        <form method="dialog"><button class="gx-btn gx-btn-ghost" aria-label="Fermer">×</button></form>
+      </div>
+        <div class="flex flex-wrap gap-2" role="group" aria-label="Choisir mon avatar">
+          ${Object.entries(avatars).map(([id, label]) => `<button data-avatar="${id}" title="${label}" aria-label="${label}" aria-pressed="${id === (user.avatar || 'initial')}" class="gx-btn gx-btn-ghost h-11 w-11 !p-0 aria-pressed:border-accent aria-pressed:text-accent-hover">${avatarHtml({avatar:id})}</button>`).join('')}
+        </div>
+        <form class="flex flex-wrap gap-2" data-picture>
+          <label for="gx-picture-url" class="w-full text-sm text-muted">Ou utiliser une image en ligne</label>
+          <input id="gx-picture-url" required type="url" aria-label="Adresse HTTPS de l’avatar" placeholder="https://…/avatar.jpg" class="gx-input min-w-0 flex-auto sm:!w-auto" maxlength="1500" value="${escapeHtml(imageUrl(user.avatar))}">
+          <button class="gx-btn gx-btn-primary">Utiliser cette image</button>
+        </form>
+      <p role="alert" class="text-sm text-accent-hover empty:hidden"></p>`;
+    const form = picker.querySelector('[data-picture]');
+    const error = picker.querySelector('[role=alert]');
+    const controls = picker.querySelectorAll('[data-avatar], [data-picture] button, input');
+    async function save(value, checkImage = false) {
+      error.textContent = '';
+      controls.forEach(el => { el.disabled = true; });
       try {
-        const image = new Image();
-        image.referrerPolicy = 'no-referrer';
-        image.src = src;
-        await image.decode();
-        if (getCurrentUser()?.id === user.id) await setAvatar(src);
-      } catch { toast.error('Image inaccessible ou avatar non enregistré.'); }
-      finally { form.querySelector('button').disabled = false; }
+        if (checkImage) {
+          const image = new Image();
+          image.referrerPolicy = 'no-referrer';
+          image.src = value;
+          await image.decode();
+        }
+        if (!picker.open || !form.isConnected || getCurrentUser()?.id !== user.id) return;
+        await setAvatar(value);
+        if (form.isConnected) picker.close();
+      } catch {
+        error.textContent = 'Impossible d’enregistrer la photo. Vérifiez l’image et réessayez.';
+      } finally {
+        controls.forEach(el => { el.disabled = false; });
+      }
+    }
+    form.onsubmit = e => {
+      e.preventDefault();
+      const src = imageUrl(form.querySelector('input').value);
+      if (!src) error.textContent = 'Utilisez une adresse HTTPS valide.';
+      else save(src, true);
     };
-    page.querySelectorAll('[data-avatar]').forEach(button => {
-      button.onclick = async () => {
-        if (button.getAttribute('aria-pressed') === 'true') return;
-        page.querySelectorAll('[data-avatar]').forEach(el => { el.disabled = true; });
-        try { await setAvatar(button.dataset.avatar); }
-        catch { toast.error('Impossible de modifier l’avatar. Réessayez.'); }
-        finally { render(); }
-      };
+    picker.querySelectorAll('[data-avatar]').forEach(button => {
+      button.onclick = () => button.getAttribute('aria-pressed') === 'true' ? picker.close() : save(button.dataset.avatar);
     });
+    picker.showModal();
   }
   registerPage('profile', async name => {
     const token = history.state.key;
@@ -216,7 +244,7 @@ export function initProfile({ entries, ready, login, open }) {
       page.textContent = 'Profil privé ou indisponible.';
       return;
     }
-    page.innerHTML = `<div class="gx-panel flex items-center gap-4 p-5"><div class="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-accent/10 text-accent-hover">${avatarHtml(data, 'h-8 w-8')}</div><h1 class="break-all text-xl font-semibold">${escapeHtml(data.name)}</h1></div>`;
+    page.innerHTML = `<div class="gx-panel flex items-center gap-4 p-5"><div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent/10 text-accent-hover">${avatarHtml(data, 'h-8 w-8')}</div><h1 class="break-all text-xl font-semibold">${escapeHtml(data.name)}</h1></div>`;
     contributionsList(data.name);
   });
 
@@ -233,6 +261,7 @@ export function initProfile({ entries, ready, login, open }) {
   }
   onAuthChange(user => {
     if (owner === user?.id) return render();
+    picker.close();
     owner = user?.id;
     syncing = false;
     options = null;
