@@ -1,5 +1,5 @@
 import { switchPage } from '../utils/router.js';
-import { renderAlbum } from './GoonMaster.js';
+import { renderAlbum, animateCard, colors } from './GoonMaster.js';
 import { icon } from '../utils/icons.js';
 import './boosters.css';
 import { supabase } from '../services/supabaseClient.js';
@@ -7,8 +7,6 @@ import { getCurrentUser, onAuthChange } from '../utils/auth.js';
 import { boosterAudio } from '../utils/boosterAudio.js';
 import { cardEntries, ranks } from '../utils/boosters.js';
 import { escapeHtml, formatTag } from '../utils/dom.js';
-
-const colors = ['#cbd5e1', '#6ee7b7', '#60a5fa', '#c084fc', '#fbbf24', '#fb7185'];
 
 export function initBoosters({ page, shelf, entities, entries, ready, open, login, verifyModerator }) {
   page.innerHTML = `<header><span class="bo-count"></span><h1 id="pack-title">Boosters <span>GoonMasters</span></h1>
@@ -29,12 +27,14 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
       <div class="bo-deal"></div>
     </div>
     <div class="bo-quota"></div>
+    <div class="bo-pity"></div>
     <p role="status"></p>
     <div class="bo-progress"></div>
     <span class="bo-help">Clique, glisse ou appuie sur Espace</span>
     <div class="bo-actions">
       <button class="bo-skip" title="Passer à la prochaine carte épique, légendaire ou mythique">Prochaine Épique ou +</button>
       <button class="bo-action"></button>
+      <button class="bo-bonus gm-credit" hidden></button>
     </div>
     <footer>${ranks.map((r,i)=>`<span style="--ink:${colors[i]}">${r}</span>`).join('')}</footer>`;
   page.setAttribute('aria-labelledby', 'pack-title');
@@ -49,6 +49,10 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
   };
   const deal = find('.bo-deal');
   const action = find('.bo-action');
+  const bonus = find('.bo-bonus');
+  bonus.onclick = () => {
+    if (confirm('Dépenser 10 éclats pour ouvrir un booster avec une carte holographique garantie ?')) draw(true);
+  };
   const skip = find('.bo-skip');
   const status = find('p');
   let session = 0;
@@ -56,6 +60,7 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
   let albumRequest = 0;
   const album = find('.bo-album');
   const quota = find('.bo-quota');
+  const pity = find('.bo-pity');
   let timer, remaining = 0;
   let owner = getCurrentUser()?.id;
   onAuthChange(user => {
@@ -88,6 +93,18 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
   }
   function displayQuota(state) {
     clearInterval(timer);
+    if (state.pity) {
+      pity.innerHTML = [50,150].map((goal,i) => {
+        const left = goal - state.pity[i];
+        return `<span style="color:${colors[i+4]}">${ranks[i+4]} · ${left} booster${left===1?'':'s'} max.</span>`;
+      }).join('');
+      pity.title = 'Boosters restants avant chaque garantie, sous réserve qu’une carte de ce rang soit disponible.';
+    }
+    if (state.moderator === true && state.unlimited === true) {
+      remaining = Infinity;
+      quota.textContent = '∞ Boosters illimités';
+      return;
+    }
     remaining = state.remaining;
     if (remaining) {
       quota.textContent = `${remaining}/10 disponibles · 10 boosters par heure`;
@@ -125,30 +142,52 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
         if (token === albumRequest) await showAlbum();
       }
       const controls = state.verifiedRole && state.moderator === true ? {
-        removeCopy: card => changeAlbum('gx_remove_pack_card', {p_key:card.key, p_rank:card.rank}),
         clearAlbum: () => changeAlbum('gx_clear_pack_album', {})
       } : {};
+      if (Array.isArray(state.showcase)) {
+        controls.pins = state.showcase;
+        controls.pin = (card,add) => rpc('gx_pin_card',{
+          p_key:card.key,p_rank:card.rank,p_holo:!!card.holo,p_pin:add
+        });
+        controls.recycleAll = count => changeAlbum('gx_recycle_all',{p_count:count});
+      }
+      if (Number.isInteger(state.credits)) {
+        controls.credits = state.credits;
+        controls.boosters = () => switchPage('boosters');
+        controls.recycle = c => changeAlbum('gx_recycle', {
+          p_key:c.key, p_rank:c.rank, p_holo:!!c.holo, p_count:c.copies-1
+        });
+      }
       renderAlbum(shelf, state.album, catalog, entities, colors, entry => open(entry.entity,entry.original || entry.item), controls);
+      if (!controls.pin) {
+        const notice = document.createElement('p');
+        notice.className = 'text-sm text-muted';
+        notice.textContent = 'Vitrine indisponible. La mise à jour des boosters sur Supabase est nécessaire.';
+        shelf.querySelector('.gm-toolbar').after(notice);
+      }
     } catch {
       if (token === albumRequest) shelf.textContent = 'Catalogue inaccessible. Vérifie la connexion et l’installation de boosters.sql.';
     }
   }
-  function clearTeaser() {
+  function clearReveal() {
+    find('.bo-burst')?.remove();
     page.classList.remove('teasing');
     find('.bo-teaser')?.remove();
   }
   document.addEventListener('gx:navigate', () => {
     if (page.classList.contains('hidden')) return;
-    clearTeaser();
+    clearReveal();
     clearInterval(timer);
     audio.stop();
     session++;
     deal.replaceChildren();
   });
   function prepare() {
+    clearReveal();
     if (!wrapper.naturalWidth) wrapper.src = './booster.png';
     clearInterval(timer);
     remaining = 0;
+    pity.replaceChildren();
     quota.textContent = '';
     album.disabled = false;
     page.removeAttribute('style');
@@ -160,7 +199,8 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
     deal.replaceChildren();
     pack.disabled = action.disabled = true;
     action.textContent = 'Ouvrir le booster';
-    action.onclick = pack.onclick = draw;
+    bonus.hidden = true;
+    action.onclick = pack.onclick = () => draw();
     status.textContent = 'Chargement…';
     const token = session;
     return Promise.all([ready().then(lookup), owner ? rpc('gx_pack_state',{p_album:false}) : null]).then(([catalog,state]) => {
@@ -175,6 +215,11 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
         quota.textContent = 'Compte requis · 10 boosters par heure';
       }
       const size = catalog.size;
+      if (Number.isInteger(state?.credits)) {
+        bonus.hidden = false;
+        bonus.disabled = !size || state.credits < 10;
+        bonus.textContent = `✦ Holo garantie · ${state.credits} éclats (coût 10)`;
+      }
       find('.bo-body b').textContent = 'Toutes catégories';
       find('.bo-serial').textContent = 'GX / ' + Math.min(5,size) + (size > 1 ? ' CARTES' : ' CARTE');
       action.disabled = pack.disabled = !size || (!!owner && !remaining);
@@ -210,26 +255,31 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
     resetCut();
     if (distance > pack.offsetWidth * .32) draw();
   };
-  async function draw() {
-    if (pack.disabled) return;
+  async function draw(special = false) {
+    if (special ? bonus.disabled || bonus.hidden : pack.disabled) return;
     if (!owner) { login(); return; }
-    if (!remaining) return;
+    if (!remaining && !special) return;
+    clearInterval(timer);
+    bonus.hidden = true;
     audio.unlock();
     album.disabled = true;
     const id = ++session;
     pack.disabled = action.disabled = true;
     status.textContent = 'Préparation du tirage…';
     try {
-      const state = await rpc('gx_open_pack',{p_category:'',p_series:''});
+      const state = await rpc('gx_open_pack',{p_category:special?'bonus':'',p_series:''});
       if (id !== session) return;
       album.disabled = false;
       if (!state.cards?.length) {
-        prepare();
+        await prepare();
+        if (state.cards?.length === 0 && session === id + 1) {
+          status.textContent = 'Aucune carte classée disponible. Aucun booster ni éclat consommé.';
+        }
         return;
       }
       const all = await lookup();
       if (id !== session) return;
-      const cards = state.cards.map(({key,rank}) => ({entry:all.get(key),rank}))
+      const cards = state.cards.map(({key,rank,holo}) => ({entry:all.get(key),rank,holo}))
         .filter(c => c.entry).sort((a,b) => a.rank - b.rank);
       if (!cards.length) {
         prepare();
@@ -244,25 +294,27 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
       }
       page.classList.add('opening');
       quota.textContent = '';
-      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        document.documentElement.classList.contains('gx-no-motion');
       if (!reduced) audio.tear();
       status.textContent = 'Ouverture…';
       // Start loading the actual card images while the wrapper is opening.
       const opening = reduced ? null : new Promise(resolve => setTimeout(resolve, 1530));
       const progress = find('.bo-progress');
-      const nodes = cards.map(({entry: {entity,item,number,total}, rank}, i) => {
+      const nodes = cards.map(({entry: {entity,item,number,total}, rank, holo}, i) => {
         const theme = number ? 'Image ' + number + '/' + total : tagNames(item)[0] || entity.label;
         const card = document.createElement('button');
         card.className = `bo-card tier-${rank}`;
+        animateCard(card, holo);
         card.style.setProperty('--ink', colors[rank]);
         card.setAttribute('aria-label', 'Retourner la carte ' + (i + 1));
-        card.innerHTML = `<span class="bo-spin">
+        card.innerHTML = `<span class="bo-tilt"><span class="bo-spin">
           <span class="bo-back"><span class="bo-seal"><span class="bo-mark"></span></span><small>GOON-DEX</small></span>
           <span class="bo-face">
             <img decoding="async" draggable="false" src="${escapeHtml(item.images?.[0] || entity.placeholderImage)}" alt="">
-            <strong>${ranks[rank]}</strong><i class="bo-badge"></i>
+            <strong>${ranks[rank]}${holo?' ✦ Holo':''}</strong><i class="bo-badge"></i>
             <span><small>${escapeHtml(theme)}</small><b>${escapeHtml(item.name)}</b></span>
-          </span></span>`;
+          </span></span></span>`;
         const thumb = document.createElement('span');
         thumb.style.setProperty('--ink', colors[rank]);
         progress.append(thumb);
@@ -282,10 +334,10 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
       }
       function labelCard(i) {
         const {entry:{item,entity},rank} = cards[i];
-        nodes[i].setAttribute('aria-label', `${item.name}, ${ranks[rank]} — ${entity.label}`);
+        nodes[i].setAttribute('aria-label', `${item.name}, ${ranks[rank]}${cards[i].holo?' holographique':''} — ${entity.label}`);
       }
       function summary() {
-        clearTeaser();
+        clearReveal();
         finished = true;
         page.classList.add('summary');
         const ordered = nodes.slice().sort((a,b) => cards[nodes.indexOf(b)].rank - cards[nodes.indexOf(a)].rank);
@@ -309,6 +361,7 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
       }
       function next() {
         if (busy || finished) return;
+        clearReveal();
         busy = true;
         if (!reduced) audio.slide();
         const previous = nodes[index];
@@ -352,12 +405,24 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
           status.textContent = '';
           card.onclick = next;
           card.classList.add('shown');
+          if (rank >= 4 && !reduced) {
+            const mythic = rank === 5;
+            const burst = document.createElement('span');
+            burst.className = 'bo-burst ' + (mythic ? 'bo-mythic' : 'bo-legendary');
+            burst.setAttribute('aria-hidden','true');
+            burst.innerHTML = '<i class="bo-rays"></i><i class="bo-wave"></i><i class="bo-rays bo-gold"></i>';
+            if (mythic) {
+              burst.insertAdjacentHTML('beforeend','<i class="bo-wave bo-echo"></i><i class="bo-eclipse"></i><i class="bo-beam"></i>');
+            }
+            deal.before(burst);
+            setTimeout(() => burst.remove(),mythic ? 2600 : 1850);
+          }
           const reveal = () => {
             if (!current()) return;
             labelCard(index);
             markSeen(index);
             const details = [number ? 'Image ' + number + '/' + total : entity.label, ...hints];
-            status.innerHTML = `<strong>${ranks[rank]}</strong><b>${escapeHtml(item.name)}</b>
+            status.innerHTML = `<strong>${ranks[rank]}${cards[index].holo?' ✦ Holographique':''}</strong><b>${escapeHtml(item.name)}</b>
               <span>${theme && !series ? '<em>Série · ' + escapeHtml(theme) + '</em>　' : ''}${details.map(escapeHtml).join(' · ')}</span>`;
             busy = false;
             help.textContent = 'Clique, glisse ou appuie sur Espace';
@@ -366,12 +431,13 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
             const count = 10 + rank * 9;
             for (let i=0; i<count; i++) {
               const spark = document.createElement('i');
+              if (rank === 5 && i%3 === 0) spark.className = 'bo-comet';
               card.append(spark);
               const ray = `rotate(${360*i/count}deg)`;
               spark.animate([
                 {transform:ray+' translateY(60px)',opacity:1},
                 {transform:ray+` translateY(${155+Math.random()*160}px) scale(.1)`,opacity:0}
-              ], {duration:650+rank*110}).onfinish = () => spark.remove();
+              ], {duration:650+rank*110,delay:rank===5 ? (i%3)*155 : 0}).onfinish = () => spark.remove();
             }
           };
           if (reduced) reveal();
@@ -379,7 +445,7 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
         };
         function waitForFlip() {
           if (!current()) return;
-          clearTeaser();
+          clearReveal();
           status.textContent = 'Appuie sur la carte pour la retourner';
           card.onclick = flip;
         }
@@ -412,7 +478,7 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
         if (finished || session !== id) return;
         const target = cards.findIndex((c,i) => i > index && c.rank >= 3);
         nodes[index].getAnimations().forEach(a => a.cancel());
-        clearTeaser();
+        clearReveal();
         if (target < 0) return summary();
         nodes[index].hidden = true;
         while (index < target) markSeen(index++);
@@ -434,7 +500,8 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
       if (id !== session) return;
       page.classList.remove('opening','dealt');
       album.disabled = false;
-      action.disabled = pack.disabled = false;
+      action.disabled = pack.disabled = !remaining;
+      if (special) bonus.hidden = false;
       status.textContent = 'Tirage indisponible. Vérifie la connexion et réessaie.';
     }
   }

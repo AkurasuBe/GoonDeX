@@ -179,9 +179,133 @@ create table if not exists public.gx_pack_history (
   cards jsonb not null
 );
 create index if not exists gx_pack_recent on public.gx_pack_history(user_id,opened_at desc);
+alter table public.gx_pack_history add column if not exists bonus boolean not null default false;
+create table if not exists public.gx_pack_wallet (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  credits integer not null check (credits >= 0)
+);
+alter table public.gx_pack_wallet enable row level security;
+revoke all on public.gx_pack_wallet from public,anon,authenticated;
+
+create or replace function public.gx_recycle(p_key text,p_rank integer,p_holo boolean,p_count integer)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  owner_id uuid := auth.uid();
+  target jsonb := jsonb_build_object('key',p_key,'rank',p_rank);
+  recycled integer;
+begin
+  if owner_id is null or coalesce(p_count,0)<1 then raise exception 'invalid request'; end if;
+  if p_holo then target := target || '{"holo":true}'::jsonb; end if;
+  perform pg_advisory_xact_lock(hashtextextended(owner_id::text,938));
+  -- Each draw has distinct images. Always retain the newest copy.
+  with surplus as (
+    select h.ctid row_id,(c.pos-1)::integer slot
+    from public.gx_pack_history h cross join lateral jsonb_array_elements(h.cards)
+      with ordinality as c(card,pos)
+    where h.user_id=owner_id and c.card=target
+    order by h.opened_at desc offset 1 limit p_count
+  )
+  update public.gx_pack_history h set cards=h.cards-s.slot
+    from surplus s where h.ctid=s.row_id and h.user_id=owner_id;
+  get diagnostics recycled = row_count;
+  if recycled <> p_count then raise exception 'collection changed'; end if;
+  insert into public.gx_pack_wallet as w values(owner_id,recycled)
+    on conflict(user_id) do update set credits=w.credits+excluded.credits;
+end $$;
+revoke execute on function public.gx_recycle(text,integer,boolean,integer) from public,anon,authenticated;
+grant execute on function public.gx_recycle(text,integer,boolean,integer) to authenticated;
 alter table public.gx_pack_history enable row level security;
 revoke all on public.gx_pack_history from public,anon,authenticated;
 
+alter table public.gx_pack_wallet
+  add column if not exists showcase jsonb not null default '[]',
+  add column if not exists legendary integer,
+  add column if not exists mythic integer;
+
+-- Seed once from the last 150 openings. Later removals never change the counters.
+with recent as (
+  select user_id,cards,row_number() over(partition by user_id order by opened_at desc) n
+  from public.gx_pack_history
+), streaks as (
+  select user_id,
+    coalesce(min(n-1) filter(where cards @> '[{"rank":4}]'),count(*)) l,
+    coalesce(min(n-1) filter(where cards @> '[{"rank":5}]'),count(*)) m
+  from recent where n<=150 group by user_id
+)
+insert into public.gx_pack_wallet as w(user_id,credits,legendary,mythic)
+select user_id,0,least(l,49),least(m,149) from streaks
+on conflict(user_id) do update set legendary=excluded.legendary,mythic=excluded.mythic
+where w.legendary is null;
+
+create or replace function public.gx_showcase(p_name text default null)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare uid uuid := auth.uid();
+begin
+  if p_name is not null then
+    if to_regclass('public.gx_profile_options') is null then return '[]'; end if;
+    select opt.user_id into uid from public.gx_profile_options opt join public.profiles p on p.id=opt.user_id
+      where opt.visible and coalesce(to_jsonb(p)->>'pseudo',to_jsonb(p)->>'username')=p_name limit 1;
+  end if;
+  return coalesce((select showcase from public.gx_pack_wallet where user_id=uid),'[]');
+end $$;
+revoke execute on function public.gx_showcase(text) from public,anon,authenticated;
+grant execute on function public.gx_showcase(text) to anon,authenticated;
+
+create or replace function public.gx_pin_card(p_key text,p_rank integer,p_holo boolean,p_pin boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  target jsonb := jsonb_build_object('key',p_key,'rank',p_rank);
+  pins jsonb;
+begin
+  if uid is null then raise exception 'authentication required'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(uid::text,938));
+  if p_holo then target := target || '{"holo":true}'::jsonb; end if;
+  pins := public.gx_showcase();
+  if p_pin then
+    if pins @> jsonb_build_array(target) then return; end if;
+    if jsonb_array_length(pins)>=5 or not exists (
+      select 1 from public.gx_pack_history h cross join lateral jsonb_array_elements(h.cards) c(card)
+      where h.user_id=uid and c.card=target
+    ) then raise exception 'invalid selection'; end if;
+    pins := pins || target;
+  else
+    select coalesce(jsonb_agg(card order by n),'[]') into pins
+      from jsonb_array_elements(pins) with ordinality c(card,n) where card<>target;
+  end if;
+  insert into public.gx_pack_wallet(user_id,credits,showcase) values(uid,0,pins)
+    on conflict(user_id) do update set showcase=excluded.showcase;
+end $$;
+revoke execute on function public.gx_pin_card(text,integer,boolean,boolean) from public,anon,authenticated;
+grant execute on function public.gx_pin_card(text,integer,boolean,boolean) to authenticated;
+
+create or replace function public.gx_recycle_all(p_count integer)
+returns integer language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid(); recycled integer;
+begin
+  if uid is null or coalesce(p_count,0)<1 then raise exception 'invalid request'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(uid::text,938));
+  with copies as (
+    select h.ctid rid,c.card,c.pos,row_number() over(partition by c.card order by h.opened_at desc,h.ctid,c.pos) n
+    from public.gx_pack_history h cross join lateral jsonb_array_elements(h.cards) with ordinality c(card,pos)
+    where h.user_id=uid
+  ), kept as (
+    select rid,coalesce(jsonb_agg(card order by pos) filter(where n=1),'[]') cards,
+      count(*) filter(where n>1) surplus from copies group by rid having max(n)>1
+  ), updated as (
+    update public.gx_pack_history h set cards=k.cards from kept k where h.ctid=k.rid and h.user_id=uid
+    returning k.surplus
+  )
+  select coalesce(sum(surplus),0) into recycled from updated;
+  if recycled<>p_count then raise exception 'collection changed'; end if;
+  insert into public.gx_pack_wallet as w(user_id,credits) values(uid,recycled)
+    on conflict(user_id) do update set credits=w.credits+excluded.credits;
+  return recycled;
+end $$;
+revoke execute on function public.gx_recycle_all(integer) from public,anon,authenticated;
+grant execute on function public.gx_recycle_all(integer) to authenticated;
+
+alter table public.gx_pack_wallet alter column legendary set default 0, alter column mythic set default 0;
 -- The history is private. All RPCs derive the owner from the session.
 create or replace function public.gx_pack_state(p_album boolean default false)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -197,7 +321,7 @@ begin
   select exists(select 1 from public.gx_moderators where user_id=owner_id) into moderator;
   select count(*), min(opened_at) into used, oldest from (
     select opened_at from public.gx_pack_history
-    where user_id=owner_id and opened_at > stamp - interval '1 hour'
+    where not moderator and not bonus and user_id=owner_id and opened_at > stamp - interval '1 hour'
     order by opened_at desc limit 10
   ) recent;
   if p_album then
@@ -210,7 +334,11 @@ begin
     ) owned;
   end if;
   return jsonb_build_object('moderator',moderator,
-    'remaining',10-used,'album',album,
+    'showcase',case when p_album then public.gx_showcase() end,
+    'pity',coalesce((select jsonb_build_array(coalesce(legendary,0),coalesce(mythic,0))
+      from public.gx_pack_wallet where user_id=owner_id),'[0,0]'::jsonb),
+    'unlimited',moderator,'remaining',10-used,'album',album,
+    'credits',coalesce((select credits from public.gx_pack_wallet where user_id=owner_id),0),
     'wait',case when used>=10 then ceil(extract(epoch from oldest + interval '1 hour' - stamp)) else 0 end);
 end $$;
 
@@ -275,6 +403,49 @@ with first_images as (
 )
 update public.gx_pack_history h set cards=c.cards from converted c where h.ctid=c.row_id;
 
+-- Explicit moderator action only. Keep the same largest-remainder quotas as epic15.
+create or replace function public.gx_rank_selection(p_keys text[])
+returns integer language plpgsql security definer set search_path = '' as $$
+declare
+  changed integer;
+begin
+  if not exists (select 1 from public.gx_moderators where user_id=auth.uid()) then
+    raise exception 'moderator required' using errcode='42501';
+  end if;
+  if coalesce(cardinality(p_keys),0)=0 then return 0; end if;
+  with catalog(entry_key) as (
+    select card_key from public.gx_artist_cards()
+    union
+    select 'manhwas:' || coalesce(to_jsonb(m)->>'id',to_jsonb(m)->>'name') from public.manhwas m
+    union
+    select 'doujinshis:' || coalesce(to_jsonb(d)->>'id',to_jsonb(d)->>'name') from public.doujinshis d
+    union
+    select 'cosplayeuses:' || coalesce(to_jsonb(c)->>'id',to_jsonb(c)->>'name') from public.cosplayeuses c
+  ), shuffled as (
+    select c.entry_key,row_number() over(order by random()) pos
+    from catalog c left join public.gx_rarities r using(entry_key)
+    where c.entry_key=any(p_keys) and (r.rarity is null or r.rarity<4)
+  ), quotas as (
+    select rarity,n,n*pct/100 base,n*pct%100 remainder
+    from (values (0,50),(1,20),(2,15),(3,15)) w(rarity,pct)
+    cross join (select count(*) n from shuffled) totals
+  ), sizes as (
+    select rarity,base + case when row_number() over(order by remainder desc,rarity)
+      <= n-sum(base) over() then 1 else 0 end quantity from quotas
+  ), bounds as (
+    select rarity,quantity,sum(quantity) over(order by rarity) last_pos from sizes
+  )
+  insert into public.gx_rarities as current_rank(entry_key,rarity)
+    select s.entry_key,b.rarity from shuffled s join bounds b
+      on s.pos>b.last_pos-b.quantity and s.pos<=b.last_pos
+    order by s.entry_key
+  on conflict(entry_key) do update set rarity=excluded.rarity where current_rank.rarity<4;
+  get diagnostics changed = row_count;
+  return changed;
+end $$;
+revoke execute on function public.gx_rank_selection(text[]) from public,anon,authenticated;
+grant execute on function public.gx_rank_selection(text[]) to authenticated;
+
 create or replace function public.gx_open_pack(p_category text, p_series text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -284,11 +455,17 @@ declare
   result jsonb := '[]';
   chosen jsonb;
   tier integer;
+  special boolean := coalesce(p_category='bonus',false);
+  forced integer[] := '{}';
 begin
   if owner_id is null then raise exception 'authentication required'; end if;
   perform pg_advisory_xact_lock(hashtextextended(owner_id::text, 938));
   quota := public.gx_pack_state(false);
-  if quota->>'remaining'='0' then return quota; end if;
+  if special then
+    if (quota->>'credits')::integer < 10 then return quota; end if;
+    p_category := '';
+    p_series := '';
+  elsif quota->>'remaining'='0' then return quota; end if;
 
   with catalog as (
     select 'manhwas' category,to_jsonb(m) row_data from public.manhwas m where p_category in ('','manhwas')
@@ -301,21 +478,43 @@ begin
     select card_key from public.gx_artist_cards()
       where p_category in ('','artists') and public.gx_pack_has_tag(tags,p_series)
   )
-  select jsonb_object_agg(e.entry_key,coalesce(r.rarity,0)) into pool
-    from eligible e left join public.gx_rarities r using(entry_key) where e.entry_key is not null;
+  select jsonb_object_agg(e.entry_key,r.rarity) into pool
+    from eligible e join public.gx_rarities r using(entry_key);
 
+  for i in reverse 5..4 loop
+    if (quota->'pity'->>(i-4))::integer >= (case when i=4 then 49 else 149 end)
+      and exists(select 1 from jsonb_each_text(pool) where value=i::text)
+    then forced := array_append(forced,i); end if;
+  end loop;
   for i in 1..5 loop
     exit when pool is null or pool='{}'::jsonb;
     -- Exponential race over available ranks, then uniform choice within that rank.
-    select value::integer into tier from jsonb_each_text(pool)
-      group by value order by -ln(1-random()) / (array[45,28,16,8,2.5,0.5])[value::integer+1] limit 1;
+    tier := forced[i];
+    if tier is null then
+      select value::integer into tier from jsonb_each_text(pool)
+        group by value order by -ln(1-random()) / (array[45,28,16,8,2.5,0.5])[value::integer+1] limit 1;
+    end if;
     select jsonb_build_object('key',key,'rank',tier) into chosen
       from jsonb_each_text(pool) where value=tier::text order by random() limit 1;
+    -- Independent foil roll. Normal cards retain their original JSON shape.
+    if random() < 0.08 then
+      chosen := chosen || '{"holo":true}'::jsonb;
+    end if;
     result := result || chosen;
     pool := pool - (chosen->>'key');
   end loop;
   if jsonb_array_length(result)>0 then
-    insert into public.gx_pack_history values(owner_id,clock_timestamp(),result);
+    if special then
+      update public.gx_pack_wallet set credits=credits-10 where user_id=owner_id and credits>=10;
+      if not found then raise exception 'insufficient credits'; end if;
+      result := jsonb_set(result,array[floor(random()*jsonb_array_length(result))::integer::text,'holo'],'true'::jsonb);
+    end if;
+    insert into public.gx_pack_history(user_id,opened_at,cards,bonus) values(owner_id,clock_timestamp(),result,special);
+    insert into public.gx_pack_wallet(user_id,credits,legendary,mythic)
+      values(owner_id,0,
+        case when result @> '[{"rank":4}]' then 0 else least(49,(quota->'pity'->>0)::integer+1) end,
+        case when result @> '[{"rank":5}]' then 0 else least(149,(quota->'pity'->>1)::integer+1) end)
+      on conflict(user_id) do update set legendary=excluded.legendary,mythic=excluded.mythic;
   end if;
   return public.gx_pack_state(false) || jsonb_build_object('cards',result);
 end $$;
@@ -323,12 +522,14 @@ revoke execute on function public.gx_pack_state(boolean), public.gx_open_pack(te
   public.gx_pack_has_tag(jsonb,text) from public,anon,authenticated;
 grant execute on function public.gx_pack_state(boolean), public.gx_open_pack(text,text) to authenticated;
 -- Remove a single copy without deleting the opening or changing its timestamp.
-create or replace function public.gx_remove_pack_card(p_key text, p_rank integer)
+drop function if exists public.gx_remove_pack_card(text,integer);
+create or replace function public.gx_remove_pack_card(p_key text, p_rank integer, p_holo boolean default false)
 returns boolean language plpgsql security definer set search_path = '' as $$
 declare
   owner_id uuid := auth.uid();
   target jsonb := jsonb_build_object('key',p_key,'rank',p_rank);
 begin
+  if p_holo then target := target || '{"holo":true}'::jsonb; end if;
   if owner_id is null or not exists (
     select 1 from public.gx_moderators where user_id=owner_id
   ) then raise exception 'moderator required' using errcode='42501'; end if;
@@ -342,10 +543,15 @@ begin
   )
   update public.gx_pack_history h set cards=h.cards - s.slot
     from selected s where h.ctid=s.row_id and h.user_id=owner_id;
-  return found;
+  if not found then return false; end if;
+  if not exists (select 1 from public.gx_pack_history h cross join lateral jsonb_array_elements(h.cards) c(card)
+    where h.user_id=owner_id and c.card=target) then
+    perform public.gx_pin_card(p_key,p_rank,p_holo,false);
+  end if;
+  return true;
 end $$;
-revoke execute on function public.gx_remove_pack_card(text,integer) from public,anon,authenticated;
-grant execute on function public.gx_remove_pack_card(text,integer) to authenticated;
+revoke execute on function public.gx_remove_pack_card(text,integer,boolean) from public,anon,authenticated;
+grant execute on function public.gx_remove_pack_card(text,integer,boolean) to authenticated;
 
 -- Empty only the signed-in moderator's album. Keep opening timestamps for quotas.
 create or replace function public.gx_clear_pack_album()
@@ -359,7 +565,9 @@ begin
   perform pg_advisory_xact_lock(hashtextextended(owner_id::text, 938));
   update public.gx_pack_history set cards='[]'::jsonb
     where user_id=owner_id and cards <> '[]'::jsonb;
+  update public.gx_pack_wallet set showcase='[]' where user_id=owner_id;
 end $$;
 revoke execute on function public.gx_clear_pack_album() from public,anon,authenticated;
 grant execute on function public.gx_clear_pack_album() to authenticated;
+notify pgrst, 'reload schema';
 commit;

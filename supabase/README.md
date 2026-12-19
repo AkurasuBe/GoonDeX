@@ -1,5 +1,17 @@
 # Activation de la communauté
 
+## GoonMaster
+
+Exécuter `boosters.sql` pour installer ou mettre à jour toutes les fonctions GoonMaster. Les anciens correctifs isolés ne sont plus nécessaires. La publication de la vitrine utilise le profil public de `profiles-plus.sql`. Les vitrines restent privées tant que le profil public est désactivé.
+
+Les boosters normaux et bonus avancent les deux compteurs indépendants de 50 et 150 ouvertures. Chaque rang remet son compteur à zéro. Un rang indisponible reste dû jusqu’à son retour. À la première installation, les compteurs sont estimés à partir des 150 dernières ouvertures et des cartes encore présentes. Les suppressions et recyclages ultérieurs ne changent plus les compteurs.
+
+### Classement des cartes
+
+Dans **Administration → Raretés**, les images sans rang restent hors des tirages jusqu’à leur classement. « Sélectionner les résultats » inclut toutes les pages du filtre courant. « Ma sélection » permet de relire le lot avant confirmation. Le classement automatique remplace les rangs de commune à épique dans ce lot et préserve les légendaires et mythiques. Les proportions 50/20/15/15 sont arrondies par la méthode des plus grands restes. Les anciens scripts `rarities-*-once.sql` visent tout le catalogue et ne sont pas nécessaires.
+
+## Installation
+
 Dans l’éditeur SQL du projet Supabase, exécuter uniquement `install.sql`. Ce fichier regroupe `library.sql`, `community.sql` et `videos.sql` en une transaction. Si les deux premiers scripts ont déjà été exécutés, `videos.sql` seul suffit. Ces scripts peuvent être rejoués. Ils utilisent les quatre tables de fiches du projet et Supabase Auth. Le déploiement GitHub Pages ne les applique pas.
 
 Pour désigner un modérateur, remplacer la valeur entre apostrophes par l’identifiant du compte dans Authentication > Users, puis exécuter cette instruction dans l’éditeur SQL administrateur.

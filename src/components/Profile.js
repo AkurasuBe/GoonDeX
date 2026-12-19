@@ -1,4 +1,5 @@
 import { supabase } from '../services/supabaseClient.js';
+import { cardEntries } from '../utils/boosters.js';
 import { getCurrentUser, getUsername, onAuthChange, setAvatar } from '../utils/auth.js';
 import { library } from '../utils/library.js';
 import { registerPage } from '../utils/router.js';
@@ -71,6 +72,46 @@ export function initProfile({ entries, ready, login, open }) {
     }
   }
 
+  async function showcase(name = null) {
+    const root = document.createElement('section');
+    root.className = 'gx-panel space-y-4 p-5';
+    root.hidden = true;
+    page.firstElementChild.after(root);
+    try {
+      const {data,error} = await supabase.rpc('gx_showcase',{p_name:name});
+      if (error) throw error;
+      if (!root.isConnected || (!data?.length && name)) return;
+      root.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-semibold">Vitrine GoonMaster</h2>
+        ${name ? '' : '<button data-page="goonmaster" class="gx-btn gx-btn-ghost">Choisir mes cartes</button>'}
+      </div><div class="gm-grid gm-showcase"></div>`;
+      const grid = root.lastElementChild;
+      if (data.length) {
+        const [{renderAlbum,colors}] = await Promise.all([
+          import('./GoonMaster.js'),import('./boosters.css')
+        ]);
+        const catalog = await cardEntries(entries());
+        if (!root.isConnected) return;
+        const all = new Map(catalog.map(c=>[c.key,c]));
+        renderAlbum(grid,data.map(c=>({...c,copies:1})),all,[],colors,
+          c=>open(c.entity,c.original || c.item),{showcase:true});
+      }
+      if (!grid.children.length) {
+        if (name) return;
+        grid.className = 'text-sm text-muted';
+        grid.textContent = 'Sélectionne jusqu’à cinq cartes dans ta collection. Elles apparaîtront ici dans l’ordre choisi.';
+      }
+      root.hidden = false;
+    } catch (error) {
+      if (name || !root.isConnected) return;
+      root.textContent = error?.code === 'PGRST202'
+        ? 'Vitrine GoonMaster indisponible. La mise à jour des boosters sur Supabase est nécessaire.'
+        : 'Vitrine GoonMaster indisponible. Réessaie dans un instant.';
+      root.setAttribute('role','status');
+      root.hidden = false;
+    }
+  }
+
   function render() {
     if (page.classList.contains('hidden') || history.state?.item) return;
     const user = getCurrentUser();
@@ -131,7 +172,7 @@ export function initProfile({ entries, ready, login, open }) {
           <label class="flex items-center gap-3 text-sm font-medium">
             <input data-public type="checkbox" class="h-4 w-4 accent-accent" ${options?.visible ? 'checked' : ''} ${!options || syncing ? 'disabled' : ''}> Profil public
           </label>
-          <p class="text-xs leading-relaxed text-muted">${options ? 'Seuls votre pseudo, votre avatar et les fiches attribuées à votre pseudo apparaissent sur la page publique. Les badges et statistiques restent privés.' : 'Options de visibilité indisponibles. Vérifiez la connexion et la migration du profil.'}</p>
+          <p class="text-xs leading-relaxed text-muted">${options ? 'Le profil public affiche votre pseudo, votre avatar, votre vitrine et vos contributions. Le reste de la collection, les badges et statistiques restent privés.' : 'Options de visibilité indisponibles. Vérifiez la connexion et la migration du profil.'}</p>
           ${options?.visible ? '<button data-copy class="gx-btn gx-btn-ghost">Copier le lien public</button>' : ''}
         </div>
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -165,6 +206,7 @@ export function initProfile({ entries, ready, login, open }) {
       </div>
       <button data-page="settings" class="gx-btn gx-btn-ghost">${icon('sliders')} Préférences d’affichage</button>`;
     contributionsList(username);
+    showcase();
     page.querySelector('[data-public]').onchange = e => {
       e.target.disabled = true;
       saveOptions(e.target.checked);
@@ -246,6 +288,7 @@ export function initProfile({ entries, ready, login, open }) {
     }
     page.innerHTML = `<div class="gx-panel flex items-center gap-4 p-5"><div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent/10 text-accent-hover">${avatarHtml(data, 'h-8 w-8')}</div><h1 class="break-all text-xl font-semibold">${escapeHtml(data.name)}</h1></div>`;
     contributionsList(data.name);
+    showcase(data.name);
   });
 
   function milestones() {
