@@ -186,7 +186,7 @@ const SKELETON_LATEST = 4;
  * toutes catégories et entrée aléatoire. Les données proviennent du store
  * déjà chargé via Supabase. La recherche globale est gérée par GlobalSearch.
  */
-export function createHomeDashboard({ entities, getItems, onOpenItem }) {
+export function createHomeDashboard({ entities, catalogs, getItems, onOpenItem }) {
   const collectionsEl = document.getElementById('home-collections');
   const latestEl = document.getElementById('home-latest');
   const randomBtn = document.getElementById('home-random');
@@ -196,28 +196,21 @@ export function createHomeDashboard({ entities, getItems, onOpenItem }) {
   let loading = true;
   const { refreshLeaderboard, renderLocalRanking } = initLeaderboard(entities, getItems, onOpenItem) || {};
 
-  /* --- 1. Cartes de catégories (badge doré → badge accent) --- */
-  collectionsEl.innerHTML = entities
-    .map(
-      (entity) => `
-      <button type="button" data-page="${entity.key}-search" class="group relative overflow-hidden rounded-xl border border-line bg-surface p-5 text-left transition-all duration-200 hover:-translate-y-1 hover:border-accent/60 hover:bg-accent/5 hover:shadow-lift">
-        <span class="absolute inset-0 bg-accent/5 opacity-0 transition-opacity duration-200 group-hover:opacity-100"></span>
-        <span class="relative flex items-start justify-between gap-3">
-          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-elevated text-muted transition-colors duration-200 group-hover:border-accent/60 group-hover:text-accent">
-            ${icon(entity.icon, 'h-[18px] w-[18px]')}
-          </span>
-          <span data-count="${entity.key}" class="gx-chip-accent" title="Entrées enregistrées">
-            ${icon('layers', 'h-3 w-3')}<span data-count-value>—</span>
-          </span>
-        </span>
-        <span class="relative mt-4 block text-sm font-semibold tracking-tight text-fg">${escapeHtml(entity.label)}</span>
-        <span class="relative mt-1 block truncate text-[11px] text-muted">${escapeHtml(entity.tagline)}</span>
-        <span class="relative mt-5 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.2em] text-muted transition-colors duration-200 group-hover:text-accent">
-          Explorer ${icon('chevronRight', 'h-3 w-3')}
-        </span>
-      </button>`
-    )
-    .join('');
+  collectionsEl.innerHTML = catalogs.map(group => {
+    const name = group.route === 'videos' ? 'GoonDeX' : 'PornDeX';
+    return `<section class="gx-home-catalog">
+      <h2><span>Catalogue</span> ${name}</h2>
+      <div class="gx-home-links" style="--columns:${group.items.length}">
+        ${group.items.map(entity => `
+          <button type="button" data-page="${entity.video ? entity.key : entity.key + '-search'}"
+                  title="${escapeHtml(entity.tagline)}">
+            ${icon(entity.icon, 'h-4 w-4 shrink-0')}
+            <span>${entity.video ? 'Vid\u00e9os' : escapeHtml(entity.label)}</span>
+            <span data-count="${entity.key}" title="Entr\u00e9es enregistr\u00e9es"><span data-count-value>&mdash;</span></span>
+          </button>`).join('')}
+      </div>
+    </section>`;
+  }).join('');
 
   function renderCounters() {
     collectionsEl.querySelectorAll('[data-count]').forEach((badge) => {
@@ -297,7 +290,7 @@ export function createHomeDashboard({ entities, getItems, onOpenItem }) {
       )
       .join('');
 
-    latestEl.querySelectorAll('img').forEach((img) => watchImage(img));
+    latestEl.querySelectorAll('img').forEach((img,i) => watchImage(img, latestItems[i].item.images));
     latestEl.querySelectorAll('[data-latest]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const entry = latestItems[Number(btn.dataset.latest)];
@@ -328,6 +321,7 @@ export function createHomeDashboard({ entities, getItems, onOpenItem }) {
   refresh();
   return {
     refresh,
+    renderCounters,
     refreshLeaderboard,
     setLoading(value) {
       if (loading === value) return;

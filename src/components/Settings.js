@@ -18,7 +18,7 @@ export function initSettings({ entries, open, ready }) {
         <label class="text-sm">Format des cartes<select name="shape" class="gx-input mt-2"><option value="portrait">Portrait</option><option value="square">Carré</option><option value="auto">Adaptatif</option></select></label>
         <label class="text-sm">Au démarrage<select name="start" class="gx-input mt-2">
           <option value="home">Accueil</option><option value="discover">Découverte</option><option value="favorites">Favoris</option>
-          <option value="trends">Tendances</option><option value="videos">Vidéos</option><option value="history">Historique</option>
+          <option value="trends">Tendances</option><option value="videos">Vidéos</option><option value="porndex-videos">Vidéos PornDeX</option><option value="history">Historique</option>
         </select></label>
       </div>
       <div class="grid sm:grid-cols-2">${Object.entries({strict:'Mode discret (D) · garder le flou au survol',compact:'Mode compact',tags:'Afficher les tags',ratings:'Afficher les notes',motion:'Autoriser les animations'}).map(([name,label]) =>

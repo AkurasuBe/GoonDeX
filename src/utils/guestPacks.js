@@ -1,6 +1,7 @@
 // Guest draws stay on this browser and never grant cards to a signed-in account.
 const storageKey = 'gx.guestPacks.v1';
-const weights = [45,28,16,8,2.5,0.5];
+export const weights = [45,28,16,8,2.5,0.5];
+const refill = 480000;
 let memory;
 
 export function guestState() {
@@ -9,10 +10,12 @@ export function guestState() {
     try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch { /* Storage disabled */ }
   }
   const now = Date.now();
-  const recent = (saved?.recent || []).filter(t => t > now-3600000);
+  const fullAt = saved?.fullAt ?? (saved?.recent || []).filter(t=>t>now-3600000)
+    .reduce((end,t)=>Math.max(end,t)+refill,0);
+  const used = Math.max(0,Math.ceil((fullAt-now)/refill));
   return {
-    recent, remaining:Math.max(0,10-recent.length),
-    wait:recent.length>=10 ? Math.ceil((recent[0]+3600000-now)/1000) : 0,
+    fullAt, remaining:Math.max(0,10-used), refill:refill/1000,
+    wait:used ? Math.ceil((fullAt-now-(used-1)*refill)/1000) : 0,
     album:saved?.album || [], pity:saved?.pity || [0,0], temporary:!!memory
   };
 }
@@ -40,7 +43,7 @@ function drawOne(state, catalog, ranks) {
     if (cards.length) {
       const pity = [49,149].map((limit,i)=>cards.some(c=>c.rank===i+4) ? 0 : Math.min(limit,state.pity[i]+1));
       state.pity = pity;
-      state.recent.push(Date.now());
+      state.fullAt = Math.max(state.fullAt,Date.now()) + refill;
     }
     return cards;
 }
@@ -48,12 +51,12 @@ function drawOne(state, catalog, ranks) {
 export function guestDraw(catalog, ranks, quantity = 1) {
   function draw() {
     const state = guestState();
-    if (![1,5].includes(quantity) || state.remaining < quantity) return state;
+    if (![1,5,10].includes(quantity) || state.remaining < quantity) return state;
     const cards = [];
     for (let i=0;i<quantity;i++) cards.push(...drawOne(state,catalog,ranks));
     if (cards.length) {
-      const {recent,album,pity} = state;
-      const saved = {recent,album,pity};
+      const {fullAt,album,pity} = state;
+      const saved = {fullAt,album,pity};
       try { localStorage.setItem(storageKey,JSON.stringify(saved)); memory = null; }
       catch { memory = saved; }
     }

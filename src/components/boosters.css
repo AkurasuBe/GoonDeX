@@ -1,5 +1,6 @@
 html:has(#page-boosters:not(.hidden)) {scrollbar-gutter:stable}
 .booth {
+  container-type:inline-size;
   --glow:#e11d48;
   --foil:linear-gradient(112deg,#15151a 4%,#323238 22%,#0e0e12 35%,#070709 51%,#3b151f 70%,#17171b 88%);
   position:relative;width:100%;min-height:calc(100dvh - 155px);
@@ -57,7 +58,10 @@ html:has(#page-boosters:not(.hidden)) {scrollbar-gutter:stable}
   animation:bo-trace 3s ease-in-out infinite;
 }
 .bo-guide[style*="--cut"]:after {animation:none;left:var(--cut)}
-.opening .bo-guide,.bo-pack:disabled .bo-guide {display:none}
+.bo-prism .bo-guide {z-index:2;background:repeating-linear-gradient(90deg,#f5edff 0 6px,transparent 6px 11px)}
+.bo-prism .bo-guide:after {box-shadow:0 0 3px white,0 0 8px 2px #ac68ff}
+.bo-prism .bo-pack:after {background:linear-gradient(90deg,#c084fc,white,#a5f3fc);box-shadow:0 0 9px 3px white,0 0 28px 8px #a855f7}
+.opening .bo-guide,.booth:not(.bo-prism) .bo-pack:disabled .bo-guide {display:none}
 @keyframes bo-trace {
   0%,12% {left:3%;opacity:1}
   70%,91% {left:96%;opacity:1}
@@ -171,6 +175,19 @@ html:has(#page-boosters:not(.hidden)) {scrollbar-gutter:stable}
 .booth footer {flex-wrap:wrap;gap:6px 16px;margin-top:22px;font-size:12px}
 .booth footer span {color:var(--ink)}
 .booth footer span:before {content:'◆';margin-right:5px}
+.booth footer strong,.booth footer small {flex-basis:100%}
+.booth footer small {color:#adaab9;font-size:11px;max-width:680px}
+.bo-types:not([hidden]) {display:flex;gap:4px;padding:4px;margin:14px auto 0;border-radius:24px;border:1px solid #ffffff20;background:#101014}
+.bo-types button {border-radius:20px;padding:8px 16px;color:#c9c6d2;font-size:13px;font-weight:650}
+.bo-types button[aria-pressed=true] {background:#39202b;color:#ff93a8}
+.bo-types button:last-child[aria-pressed=true],.booth.bo-prism:not(.dealt) .bo-action {background:linear-gradient(115deg,#e7bdff,#9cf4ff);color:#160e28}
+.booth.bo-prism:not(.opening):not(.dealt) {--glow:#b578ff}
+.bo-prism:not(.opening) .bo-pack {filter:drop-shadow(0 14px 14px #000b) drop-shadow(0 0 25px #a855f755)}
+.bo-prism:not(.dealt) .bo-action {box-shadow:0 6px 24px #a855f740}
+.booth.bo-prism:not(.dealt) .bo-stage:after {background:radial-gradient(ellipse,#000 4%,#000a 20%,transparent 52%),radial-gradient(ellipse,#a855f766,transparent 70%)}
+.booth.bo-prism:not(.dealt) .bo-stage {background:radial-gradient(ellipse closest-side,#844fff40,transparent 90%)}
+.booth.bo-prism:not(.dealt) .bo-stage:before {filter:hue-rotate(-85deg)}
+.bo-prism-fallback :is(.bo-lid,.bo-body) {filter:hue-rotate(-85deg) saturate(1.4)}
 @keyframes bo-float {0%,100%{transform:rotate(-2deg)}50%{transform:translateY(-7px) rotate(1.5deg)}}
 @keyframes bo-light {to{background-position:100%}}
 @keyframes bo-tear {to{transform:translate(65%,-110px) rotate(32deg);opacity:0}}
@@ -226,6 +243,24 @@ html:has(#page-boosters:not(.hidden)) {scrollbar-gutter:stable}
 .booth .bo-quota {margin:6px 0 0;font-weight:600;font-variant-numeric:tabular-nums}
 .booth:not(.dealt) p {font-size:13px;color:#b5b3bd;margin:5px 0 14px}
 .booth:not(.dealt) footer {margin-top:18px}
+.booth footer b {font-variant-numeric:tabular-nums}
+@container (min-width: 760px) {
+  .booth:not(.dealt) footer {
+    position:absolute;right:clamp(12px,calc(50cqw - 500px),18cqw);top:45%;
+    transform:translateY(-50%);width:clamp(214px,24cqw,254px);
+    display:grid;grid-template-columns:1fr;gap:10px;
+    margin:0;padding:18px;text-align:left;border:1px solid #ffffff17;
+    border-radius:18px;background:#101015eb;box-shadow:0 12px 36px #0003;
+  }
+  .booth footer strong {font-size:14px;padding-bottom:10px;border-bottom:1px solid #ffffff14}
+  .booth footer span {display:flex;align-items:center;font-size:13px}
+  .booth footer span:before {font-size:10px;margin-right:8px}
+  .booth footer b {margin-left:auto}
+  .booth footer span:last-of-type {border-top:1px solid #ffffff14;padding-top:10px}
+  .booth footer small {line-height:1.5}
+  .booth:not(.dealt) .bo-pack {max-width:39cqw}
+  .booth:not(.dealt) .bo-actions {margin-bottom:auto}
+}
 @media(max-height:700px){.booth:not(.dealt) .bo-pack {width:min(70vw,30dvh)}}
 .dealt .bo-stage {min-height:0;height:clamp(245px,49dvh,560px)}
 .dealt .bo-deal {height:100%;perspective:1000px}
@@ -260,6 +295,8 @@ html:has(#page-boosters:not(.hidden)) {scrollbar-gutter:stable}
 .summary .bo-help {display:none}
 .bo-multi.dealt:not(.summary) .bo-progress {width:min(100%,740px);gap:3px;flex-wrap:nowrap}
 .bo-multi .bo-progress span {min-width:0;flex:1;height:auto;aspect-ratio:5/7}
+.bo-multi.dealt:not(.summary) .bo-progress:has(:nth-child(26)) {display:grid;grid-template-columns:repeat(25,minmax(0,1fr));max-width:575px}
+.bo-multi .bo-progress:has(:nth-child(26)) span {width:100%}
 .bo-multi.summary .bo-stage {height:auto;padding:16px 0}
 .bo-multi.summary .bo-deal {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;max-width:980px}
 .bo-multi.summary .bo-card {position:relative;width:100%;max-width:none;transform:none;animation:bo-enter .28s backwards;animation-delay:0s!important}

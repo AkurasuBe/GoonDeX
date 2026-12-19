@@ -38,6 +38,7 @@ export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
   }
   let currentIndex = null;
   let imageIndex = 0;
+  let thumbnailObserver;
 
   const back = section.querySelector('[data-back]');
   back.addEventListener('click', () => goBack(`${entity.key}-search`));
@@ -98,7 +99,7 @@ export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
                   ? 'border-accent opacity-100'
                   : 'border-line opacity-50 hover:opacity-100'
               }">
-                <img loading="lazy" fetchpriority="low" src="${escapeHtml(img)}" alt="" class="h-full w-full object-cover">
+                <img loading="lazy" decoding="async" fetchpriority="low" data-src="${escapeHtml(img)}" alt="" class="h-full w-full object-cover">
               </button>`
               )
               .join('')}
@@ -183,7 +184,8 @@ export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
       </div>
     `;
 
-    content.querySelectorAll('img').forEach((img) => watchImage(img));
+    thumbnailObserver?.disconnect();
+    content.querySelectorAll('img[src]').forEach(img => watchImage(img));
     const frame = content.querySelector('[data-frame]');
     frame.addEventListener('click', () => openLightbox(images, imageIndex));
     frame.addEventListener('keydown', event => {
@@ -195,16 +197,28 @@ export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
     step = null;
     if (total > 1) {
       const thumbs = [...content.querySelectorAll('[data-thumb]')];
+      // Native lazy loading may fetch an entire horizontal strip of originals.
+      thumbnailObserver = new IntersectionObserver((records, observer) => {
+        for (const {target, isIntersecting} of records) {
+          if (!isIntersecting || !target.isConnected) continue;
+          observer.unobserve(target);
+          target.src = target.dataset.src;
+          delete target.dataset.src;
+        }
+      }, {root:thumbs[0].parentElement, rootMargin:'0px 96px'});
+      thumbs.forEach(thumb => thumbnailObserver.observe(thumb.querySelector('img')));
       step = galleryImage(frame, images, imageIndex, index => {
+        const previous = imageIndex;
         imageIndex = index;
         frame.querySelector('[data-counter]').textContent = `${index + 1} / ${total}`;
-        thumbs.forEach((thumb, i) => {
+        for (const i of [previous, index]) {
+          const thumb = thumbs[i];
           thumb.setAttribute('aria-pressed', i === index);
           thumb.classList.toggle('border-accent', i === index);
           thumb.classList.toggle('border-line', i !== index);
           thumb.classList.toggle('opacity-50', i !== index);
           thumb.classList.toggle('opacity-100', i === index);
-        });
+        }
         const thumb = thumbs[index];
         const rail = thumb.parentElement;
         rail.scrollLeft += thumb.getBoundingClientRect().left - rail.getBoundingClientRect().left

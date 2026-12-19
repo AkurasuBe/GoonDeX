@@ -78,7 +78,7 @@ export function createCard(entity, item, index, onOpen, preview = false) {
     link.onclick = () => onOpen(index);
     card.firstElementChild.append(link, favoriteButton(keyFor(entity, item), true));
   }
-  watchImage(card.querySelector('img'));
+  watchImage(card.querySelector('img'), item.images);
 
   return card;
 }

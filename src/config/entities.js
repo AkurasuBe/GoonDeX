@@ -1,5 +1,5 @@
 /**
- * Configuration des 4 catégories de GOON-DEX.
+ * Configuration des 5 catégories de GOON-DEX.
  * Chaque descripteur pilote entièrement les pages Recherche / Détail / Ajout / Modification,
  * ce qui permet de générer les composants de façon générique (DRY).
  */
@@ -135,6 +135,39 @@ export const ENTITIES = [
     },
     edit: {
       heading: 'Modifier la Cosplayeuse',
+      submitLabel: 'Enregistrer les modifications',
+    },
+  },
+  {
+    key: 'actrices',
+    table: 'actrices',
+    label: 'Actrices',
+    tagline: 'Portraits & parcours',
+    icon: 'clapper',
+    linkIcon: 'link',
+    addCta: 'Ajouter une actrice',
+    placeholderImage: FALLBACK_IMAGE,
+    linksHeading: 'Liens & Réseaux',
+    tagLabel: 'Tags',
+    tagPlaceholder: 'Tapez ou sélectionnez un tag...',
+    search: {
+      title: 'Actrices',
+      placeholder: 'Rechercher par nom ou description...',
+      filterLabel: 'Filtrer par tags',
+      counterLabel: 'Actrice',
+      emptyText: 'Aucune actrice trouvée.',
+    },
+    add: {
+      heading: 'Nouvelle Actrice',
+      nameLabel: 'Nom de l’actrice',
+      imageLabel: 'Image principale (URL)',
+      extraImagesLabel: 'Images supplémentaires',
+      descLabel: 'Description / Filmographie',
+      linksLabel: 'Où la trouver (Liens)',
+      submitLabel: 'Publier l’actrice',
+    },
+    edit: {
+      heading: "Modifier l'actrice",
       submitLabel: 'Enregistrer les modifications',
     },
   },

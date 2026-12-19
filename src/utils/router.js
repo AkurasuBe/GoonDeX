@@ -28,7 +28,7 @@ export function registerPage(pageId, onShow) {
 function navTarget(pageId) {
   if (!pageId.includes('-')) return pageId;
   const match = pageId.match(/^([a-z]+)-(search|add|detail|edit)$/);
-  if (!match) return null;
+  if (!match) return pageId;
   const [, key, kind] = match;
   // Toutes les pages d'ajout partagent la même entrée « Ajouter ».
   if (kind === 'add') return 'add';
@@ -66,6 +66,10 @@ function show(route) {
   document.querySelectorAll('[data-nav]').forEach((el) => {
     const isActive = el.dataset.nav === active;
     el.classList.toggle('is-active', isActive);
+    if (isActive) {
+      const group = el.closest('details.gx-nav-group');
+      if (group) group.open = true;
+    }
     el.setAttribute('aria-current', isActive ? 'page' : 'false');
   });
 

@@ -62,7 +62,7 @@ declare
   category text := split_part(p_key, ':', 1);
   found_item boolean;
 begin
-  if auth.uid() is null or category is null or category not in ('artists','manhwas','doujinshis','cosplayeuses') then
+  if auth.uid() is null or category is null or category not in ('artists','manhwas','doujinshis','cosplayeuses','actrices') then
     raise exception 'Invalid item';
   end if;
   execute format('select exists(select 1 from public.%I t where coalesce(to_jsonb(t)->>''id'', t.name::text) = $1)', category)
@@ -129,7 +129,11 @@ create table if not exists public.videos (
   rating smallint check (rating between 1 and 5),
   description text not null default ''
 );
-create unique index if not exists videos_url_unique on public.videos (md5(url));
+alter table public.videos add column if not exists catalog text not null default 'goondex'
+  check (catalog in ('goondex','porndex'));
+create unique index if not exists videos_catalog_url_unique on public.videos (catalog,md5(url));
+drop index if exists public.videos_url_unique;
+create index if not exists videos_catalog_newest on public.videos (catalog,created_at desc,id desc);
 create index if not exists videos_newest on public.videos (created_at desc, id desc);
 
 create table if not exists public.video_watchlist (
@@ -143,7 +147,7 @@ alter table public.videos enable row level security;
 alter table public.video_watchlist enable row level security;
 revoke all on public.videos, public.video_watchlist from public, anon, authenticated;
 grant select on public.videos to anon, authenticated;
-grant insert (title,url,poster,preview,artist,tags,duration,rating,description),
+grant insert (catalog,title,url,poster,preview,artist,tags,duration,rating,description),
       update (title,url,poster,preview,artist,tags,duration,rating,description),
       delete on public.videos to authenticated;
 grant select, insert(video_id), delete on public.video_watchlist to authenticated;
@@ -157,6 +161,29 @@ drop policy if exists gx_watchlist_private on public.video_watchlist;
 create policy gx_watchlist_private on public.video_watchlist for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
+
+create table if not exists public.actrices (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (length(btrim(name)) > 0),
+  description text not null default '',
+  rating smallint not null default 5 check (rating between 1 and 5),
+  tags text[] not null default '{}',
+  images text[] not null default '{}',
+  links jsonb not null default '[]' check (jsonb_typeof(links)='array'),
+  created_at timestamptz not null default now(),
+  created_by text
+);
+alter table public.actrices enable row level security;
+revoke all on public.actrices from public,anon,authenticated;
+grant select on public.actrices to anon,authenticated;
+grant insert(name,description,rating,tags,images,links,created_at,created_by),
+  update(name,description,rating,tags,images,links) on public.actrices to authenticated;
+drop policy if exists gx_actrices_read on public.actrices;
+create policy gx_actrices_read on public.actrices for select using (true);
+drop policy if exists gx_actrices_add on public.actrices;
+create policy gx_actrices_add on public.actrices for insert to authenticated with check (true);
+drop policy if exists gx_actrices_edit on public.actrices;
+create policy gx_actrices_edit on public.actrices for update to authenticated using (true) with check (true);
 
 create table if not exists public.gx_rarities (
   entry_key text primary key check (length(entry_key) between 1 and 512),
@@ -307,23 +334,51 @@ grant execute on function public.gx_recycle_all(integer) to authenticated;
 
 alter table public.gx_pack_wallet alter column legendary set default 0, alter column mythic set default 0;
 -- The history is private. All RPCs derive the owner from the session.
+-- Each normal opening pushes the time of a full reserve back by eight minutes.
+alter table public.gx_pack_wallet add column if not exists full_at timestamptz;
+with recent as (
+  select user_id,opened_at,row_number() over(partition by user_id order by opened_at desc) n
+  from public.gx_pack_history
+  where not bonus and opened_at>now()-interval '1 hour'
+)
+insert into public.gx_pack_wallet as w(user_id,credits,full_at)
+select user_id,0,max(opened_at+n*interval '8 minutes') from recent
+where n<=10 and not exists(select 1 from public.gx_moderators m where m.user_id=recent.user_id)
+group by user_id on conflict(user_id) do update set full_at=excluded.full_at where w.full_at is null;
+
+create or replace function public.gx_spend_booster()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if not new.bonus and not exists(select 1 from public.gx_moderators where user_id=new.user_id) then
+    insert into public.gx_pack_wallet as w(user_id,credits,full_at)
+    values(new.user_id,0,new.opened_at+interval '8 minutes')
+    on conflict(user_id) do update set full_at=greatest(w.full_at,new.opened_at)+interval '8 minutes';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.gx_spend_booster() from public,anon,authenticated;
+drop trigger if exists gx_spend_booster on public.gx_pack_history;
+create trigger gx_spend_booster after insert on public.gx_pack_history
+for each row execute function public.gx_spend_booster();
+
 create or replace function public.gx_pack_state(p_album boolean default false)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   owner_id uuid := auth.uid();
   moderator boolean;
   used integer;
-  oldest timestamptz;
+  debt integer := 0;
   album jsonb;
   stamp timestamptz := clock_timestamp();
 begin
   if owner_id is null then raise exception 'authentication required'; end if;
   select exists(select 1 from public.gx_moderators where user_id=owner_id) into moderator;
-  select count(*), min(opened_at) into used, oldest from (
-    select opened_at from public.gx_pack_history
-    where not moderator and not bonus and user_id=owner_id and opened_at > stamp - interval '1 hour'
-    order by opened_at desc limit 10
-  ) recent;
+  if not moderator then
+    debt := greatest(0,ceil(extract(epoch from (
+      (select full_at from public.gx_pack_wallet where user_id=owner_id) - stamp
+    )))::integer);
+  end if;
+  used := least(10,(debt+479)/480);
   if p_album then
     select coalesce(jsonb_agg(owned.card || jsonb_build_object('copies',owned.copies)
       order by owned.latest desc),'[]'::jsonb) into album
@@ -339,7 +394,7 @@ begin
       from public.gx_pack_wallet where user_id=owner_id),'[0,0]'::jsonb),
     'unlimited',moderator,'remaining',10-used,'album',album,
     'credits',coalesce((select credits from public.gx_pack_wallet where user_id=owner_id),0),
-    'wait',case when used>=10 then ceil(extract(epoch from oldest + interval '1 hour' - stamp)) else 0 end);
+    'refill',480,'wait',case when used>0 then debt-(used-1)*480 else 0 end);
 end $$;
 
 create or replace function public.gx_pack_has_tag(tags jsonb, wanted text)
@@ -421,6 +476,8 @@ begin
     select 'doujinshis:' || coalesce(to_jsonb(d)->>'id',to_jsonb(d)->>'name') from public.doujinshis d
     union
     select 'cosplayeuses:' || coalesce(to_jsonb(c)->>'id',to_jsonb(c)->>'name') from public.cosplayeuses c
+    union
+    select 'actrices:' || coalesce(to_jsonb(c)->>'id',to_jsonb(c)->>'name') from public.actrices c
   ), shuffled as (
     select c.entry_key,row_number() over(order by random()) pos
     from catalog c left join public.gx_rarities r using(entry_key)
@@ -455,14 +512,16 @@ declare
   result jsonb := '[]';
   chosen jsonb;
   tier integer;
-  special boolean := coalesce(p_category='bonus',false);
+  cost integer := case p_category when 'premium' then 30 when 'premium30' then 30 when 'bonus' then 10 else 0 end;
+  weights numeric[] := case when cost=30 then array[25,22,20,18,12,3]::numeric[]
+                            else array[45,28,16,8,2.5,0.5] end;
   forced integer[] := '{}';
 begin
   if owner_id is null then raise exception 'authentication required'; end if;
   perform pg_advisory_xact_lock(hashtextextended(owner_id::text, 938));
   quota := public.gx_pack_state(false);
-  if special then
-    if (quota->>'credits')::integer < 10 then return quota; end if;
+  if cost>0 then
+    if (quota->>'credits')::integer < cost then return quota; end if;
     p_category := '';
     p_series := '';
   elsif quota->>'remaining'='0' then return quota; end if;
@@ -471,6 +530,7 @@ begin
     select 'manhwas' category,to_jsonb(m) row_data from public.manhwas m where p_category in ('','manhwas')
     union all select 'doujinshis',to_jsonb(d) from public.doujinshis d where p_category in ('','doujinshis')
     union all select 'cosplayeuses',to_jsonb(c) from public.cosplayeuses c where p_category in ('','cosplayeuses')
+    union all select 'actrices',to_jsonb(c) from public.actrices c where p_category in ('','actrices')
   ), eligible as (
     select category || ':' || coalesce(row_data->>'id',row_data->>'name') entry_key
     from catalog where public.gx_pack_has_tag(row_data->'tags',p_series)
@@ -481,6 +541,12 @@ begin
   select jsonb_object_agg(e.entry_key,r.rarity) into pool
     from eligible e join public.gx_rarities r using(entry_key);
 
+  -- Paid premium draws require five distinct cards and both advertised top ranks.
+  if cost=30 and ((select count(*) from jsonb_each_text(pool))<5
+      or not exists(select 1 from jsonb_each_text(pool) where value='4')
+      or not exists(select 1 from jsonb_each_text(pool) where value='5')) then
+    return quota || jsonb_build_object('premium_unavailable',true);
+  end if;
   for i in reverse 5..4 loop
     if (quota->'pity'->>(i-4))::integer >= (case when i=4 then 49 else 149 end)
       and exists(select 1 from jsonb_each_text(pool) where value=i::text)
@@ -492,7 +558,7 @@ begin
     tier := forced[i];
     if tier is null then
       select value::integer into tier from jsonb_each_text(pool)
-        group by value order by -ln(1-random()) / (array[45,28,16,8,2.5,0.5])[value::integer+1] limit 1;
+        group by value order by -ln(1-random()) / weights[value::integer+1] limit 1;
     end if;
     select jsonb_build_object('key',key,'rank',tier) into chosen
       from jsonb_each_text(pool) where value=tier::text order by random() limit 1;
@@ -504,12 +570,14 @@ begin
     pool := pool - (chosen->>'key');
   end loop;
   if jsonb_array_length(result)>0 then
-    if special then
-      update public.gx_pack_wallet set credits=credits-10 where user_id=owner_id and credits>=10;
+    if cost>0 then
+      update public.gx_pack_wallet set credits=credits-cost where user_id=owner_id and credits>=cost;
       if not found then raise exception 'insufficient credits'; end if;
+    end if;
+    if cost=10 then
       result := jsonb_set(result,array[floor(random()*jsonb_array_length(result))::integer::text,'holo'],'true'::jsonb);
     end if;
-    insert into public.gx_pack_history(user_id,opened_at,cards,bonus) values(owner_id,clock_timestamp(),result,special);
+    insert into public.gx_pack_history(user_id,opened_at,cards,bonus) values(owner_id,clock_timestamp(),result,cost>0);
     insert into public.gx_pack_wallet(user_id,credits,legendary,mythic)
       values(owner_id,0,
         case when result @> '[{"rank":4}]' then 0 else least(49,(quota->'pity'->>0)::integer+1) end,
@@ -593,5 +661,29 @@ begin
 end $$;
 revoke execute on function public.gx_open_five() from public,anon,authenticated;
 grant execute on function public.gx_open_five() to authenticated;
+-- One transaction and the same per-account lock as a single draw.
+create or replace function public.gx_open_ten()
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  owner_id uuid := auth.uid();
+  state jsonb;
+  cards jsonb := '[]';
+begin
+  if owner_id is null then raise exception 'authentication required'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(owner_id::text,938));
+  state := public.gx_pack_state(false);
+  if (state->>'remaining')::integer < 10 then return state; end if;
+  for i in 1..10 loop
+    state := public.gx_open_pack('','');
+    if coalesce(jsonb_array_length(state->'cards'),0)=0 then
+      if i=1 then return state; end if;
+      raise exception 'incomplete batch';
+    end if;
+    cards := cards || (state->'cards');
+  end loop;
+  return state || jsonb_build_object('cards',cards);
+end $$;
+revoke execute on function public.gx_open_ten() from public,anon,authenticated;
+grant execute on function public.gx_open_ten() to authenticated;
 notify pgrst, 'reload schema';
 commit;

@@ -3,6 +3,12 @@
  * Remplace tous les emojis de l'ancienne interface.
  */
 const PATHS = {
+  trend: '<path d="m2 18 7-7 4 4 9-9m-7 0h7v7"/>',
+  userStar: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 9-5.2M18 11l1.5 3.2 3.5.5-2.5 2.5.6 3.5L18 19l-3.1 1.7.6-3.5-2.5-2.5 3.5-.5z"/>',
+  deck: '<rect x="7" y="6" width="13" height="16" rx="2"/><path d="M3 17V4a2 2 0 0 1 2-2h10m-1.5 8 3 4-3 4-3-4z"/>',
+  shield: '<path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6"/>',
+  people: '<circle cx="9" cy="8" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a4 4 0 0 1 0 8m2 3q4 1 4 6"/>',
+  clapper: '<path d="M3 10h18v10H3zM3 10 2 5l18-3 1 5zM7 4.2l3 4.5m3-5.5 3 4.5"/>',
   quiz: '<path d="M7 4h10a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4Z"/><path d="M9.6 9a2.45 2.45 0 1 1 3.8 2.1Q12 12 12 13.2M12 16h.01"/>',
   play: '<rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3Z"/>',
   bell: '<path d="M18 8a6 6 0 0 0-12 0c0 6-3 7-3 9h18c0-2-3-3-3-9M10 21a3 3 0 0 0 4 0"/>',

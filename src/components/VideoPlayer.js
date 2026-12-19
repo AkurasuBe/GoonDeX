@@ -49,12 +49,13 @@ export function previewScrub(area, video) {
   };
 }
 
-export function createCinema() {
+export function createCinema(page,route) {
+  const resumeKey = route==='videos' ? 'gx-resume:' : 'gx-porndex-resume:';
   const dialog = document.createElement('dialog');
   dialog.className = 'm-auto w-[96vw] max-w-6xl rounded-2xl border border-line bg-night text-fg backdrop:bg-black/95';
-  dialog.setAttribute('aria-labelledby','gx-film-title');
+  dialog.setAttribute('aria-labelledby',route+'-film-title');
   dialog.innerHTML = `<header class="flex items-center justify-between gap-3 p-3">
-    <h2 class="truncate text-sm font-semibold" id="gx-film-title"></h2>
+    <h2 class="truncate text-sm font-semibold" id="${route}-film-title"></h2>
     <button class="gx-btn gx-btn-ghost" aria-label="Fermer le lecteur">${icon('x')}</button>
     </header>
     <video playsinline controls class="max-h-[70svh] w-full bg-black"></video>
@@ -76,7 +77,7 @@ export function createCinema() {
   function refresh() {
     next.disabled = empty.disabled = !queue.size;
     next.textContent = 'Suivante (' + queue.size + ')';
-    for (const b of document.querySelectorAll('[data-enqueue]')) {
+    for (const b of page.querySelectorAll('[data-enqueue]')) {
       const queued = queue.has(b.dataset.enqueue);
       b.textContent = queued ? 'Retirer de la file' : '+ File';
       b.setAttribute('aria-pressed',String(queued));
@@ -120,7 +121,7 @@ export function createCinema() {
     save();
     queue.delete(String(item.id));
     refresh();
-    current = library().paused ? null : 'gx-resume:' + library().key + ':' + item.id;
+    current = library().paused ? null : resumeKey + library().key + ':' + item.id;
     player.onloadedmetadata = () => {
       if (!current || library().paused) return;
       try {
@@ -151,7 +152,7 @@ export function createCinema() {
   };
   play.reset = () => { close(); queue.clear(); refresh(); };
   play.clearHistory = () => {
-    const prefix = 'gx-resume:' + library().key + ':';
+    const prefix = resumeKey + library().key + ':';
     for (const key of Object.keys(localStorage)) if (key.startsWith(prefix)) localStorage.removeItem(key);
   };
   return play;

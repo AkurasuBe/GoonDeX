@@ -16,13 +16,15 @@ function webUrl(value) {
   } catch { return ''; }
 }
 
-export function initVideos(login, artists, onCatalog) {
+export function initVideos(login, artists, onCatalog, route = 'videos') {
+  const separate = route === 'porndex-videos';
+  const catalog = separate ? 'porndex' : 'goondex';
   const page = document.createElement('section');
   page.className = 'page hidden space-y-5';
-  page.id = 'page-videos';
+  page.id = 'page-' + route;
   page.innerHTML = `
     <header class="flex flex-wrap items-center justify-between gap-3">
-      <div><h1 class="text-2xl font-semibold">Vidéos</h1>
+      <div><h1 class="text-2xl font-semibold">${separate?'Vidéos PornDeX':'Vidéos'}</h1>
       <p class="mt-1 text-xs text-muted">Catalogue partagé · Liste « À regarder plus tard » privée.</p></div>
       <button data-add class="gx-btn gx-btn-primary">${icon('plus')} Ajouter une vidéo</button>
     </header>
@@ -38,7 +40,7 @@ export function initVideos(login, artists, onCatalog) {
         <label class="text-sm">Lien original<input name="url" type="url" placeholder="https://…" class="gx-input mt-2" required></label>
         <label class="text-sm">Miniature (facultatif)<input type="url" name="poster" class="gx-input mt-2" placeholder="https://…"></label>
         <label class="text-sm">Aperçu (facultatif)<input type="url" name="preview" class="gx-input mt-2" placeholder="https://…/extrait.mp4"></label>
-        <label class="text-sm">Artiste (facultatif)<input name="artist" list="video-artists" class="gx-input mt-2"><datalist id="video-artists"></datalist></label>
+        <label class="text-sm">${separate?'Actrice ou cosplayeuse':'Artiste'} (facultatif)<input name="artist" list="${route}-artists" class="gx-input mt-2"><datalist id="${route}-artists"></datalist></label>
         <label class="text-sm">Tags (facultatif)<input name="tags" class="gx-input mt-2" placeholder="Séparés par des virgules"></label>
         <label class="text-sm">Durée (facultatif)<input name="duration" class="gx-input mt-2" placeholder="12:45" maxlength="12"></label>
         <label class="text-sm">Note sur 5 (facultatif)<input type="number" min="1" max="5" name="rating" class="gx-input mt-2"></label>
@@ -70,10 +72,11 @@ export function initVideos(login, artists, onCatalog) {
   const search = page.querySelector('[type=search]');
   const later = page.querySelector('[data-later]');
   const length = page.querySelector('[data-length]');
-  const cinema = createCinema();
+  if (separate) search.placeholder = 'Titre, actrice, cosplayeuse ou tag…';
+  const cinema = createCinema(page,route);
   let selectedId;
   let seen = new Set();
-  const seenKey = () => 'gx-video-seen:' + (viewer || 'guest');
+  const seenKey = () => (separate?'gx-porndex-seen:':'gx-video-seen:') + (viewer || 'guest');
   function markSeen(item, marker) {
     if (library().paused || seen.has(item.id)) return;
     seen.add(item.id);
@@ -105,6 +108,7 @@ export function initVideos(login, artists, onCatalog) {
   let failed = false;
   let importing;
   let items = [];
+  let legacyCatalog = false;
   let editing;
   let timer;
   let playing;
@@ -151,6 +155,7 @@ export function initVideos(login, artists, onCatalog) {
   }
 
   function showLegacy() {
+    if (separate) return;
     const box = legacy.querySelector('div');
     box.replaceChildren();
     for (const owner of viewer ? [viewer, 'guest'] : ['guest']) {
@@ -196,11 +201,18 @@ export function initVideos(login, artists, onCatalog) {
     try {
       const rows = [];
       const size = 200;
+      legacyCatalog = false;
       for (;;) {
-        const { data, error } = await supabase.from('videos').select(fields)
+        const query = supabase.from('videos').select(fields);
+        if (!legacyCatalog) query.eq('catalog',catalog);
+        const { data, error } = await query
           .order('created_at', { ascending: false }).order('id', { ascending: false })
           .range(rows.length, rows.length + size - 1);
         if (version !== request) return;
+        if (error?.code==='42703' && !separate && !legacyCatalog && !rows.length) {
+          legacyCatalog = true;
+          continue;
+        }
         if (error) throw error;
         rows.push(...data);
         if (data.length < size) break;
@@ -214,7 +226,7 @@ export function initVideos(login, artists, onCatalog) {
     } catch (error) {
       if (version !== request) return;
       failed = true;
-      status.textContent = 'Catalogue indisponible. ';
+      status.textContent = error.code==='42703' ? 'Mise à jour porndex.sql requise. ' : 'Catalogue indisponible. ';
       const retry = document.createElement('button');
       retry.className = 'gx-btn gx-btn-ghost';
       retry.textContent = 'Réessayer';
@@ -277,6 +289,7 @@ export function initVideos(login, artists, onCatalog) {
     stop();
     posters.disconnect();
     const query = searchText(search.value.trim());
+    const profiles = new Map(artists().map(a=>[searchText(a.name.trim()),a]));
     const shown = items.filter(item => {
       if (selectedId && item.id !== selectedId) return false;
       if (length.value && durationGroup(item.duration) !== length.value) return false;
@@ -340,12 +353,12 @@ export function initVideos(login, artists, onCatalog) {
         link.onauxclick = event => { if (event.button === 1) visited(); };
       }
       if (!poster && src && !navigator.connection?.saveData) area.prepend(thumbnail(src));
-      const artist = item.artist && artists().find(a => searchText(a.name.trim()) === searchText(item.artist.trim()));
+      const artist = item.artist && profiles.get(searchText(item.artist.trim()));
       if (artist) {
         const link = document.createElement('button');
         link.className = 'block max-w-full truncate text-xs text-accent-hover hover:underline';
         link.textContent = 'Fiche · ' + artist.name;
-        link.onclick = () => switchPage('artists-detail', String(artist.id ?? artist.name));
+        link.onclick = () => switchPage(artist.key+'-detail', String(artist.id ?? artist.name));
         card.querySelector('details').after(link);
       }
       const button = card.querySelector('[data-play]');
@@ -428,7 +441,7 @@ export function initVideos(login, artists, onCatalog) {
     submit.textContent = 'Enregistrement…';
     try {
       const table = supabase.from('videos');
-      const query = editing ? table.update(row).eq('id',editing.id) : table.insert(row);
+      const query = editing ? table.update(row).eq('id',editing.id) : table.insert(legacyCatalog ? row : {...row,catalog});
       const { data, error } = await query.select('id').single();
       if (account !== viewer) return;
       if (error || !data) throw error;
@@ -491,7 +504,7 @@ export function initVideos(login, artists, onCatalog) {
       }
     }, 0);
   });
-  registerPage('videos', async action => {
+  registerPage(route, async action => {
     opening = true;
     await initAuth();
     opening = false;

@@ -1,5 +1,15 @@
 # Activation de la communauté
 
+## Vidéos PornDeX
+
+Sur un site existant, exécuter `porndex.sql` après la création de la table des vidéos. Les vidéos existantes restent dans le catalogue principal. Chaque nouveau lien est enregistré dans le catalogue choisi au moment de l’ajout. Un lien peut figurer une fois dans chacun des deux catalogues.
+
+## Catégorie Actrices
+
+Sur une installation existante avec administration et GoonMaster à jour, exécuter une fois `actrices.sql` dans Supabase. Ce script crée la table, actualise les fonctions de vote, de modération et de tirage et active le journal des modifications. Les visiteurs peuvent consulter les fiches. Les comptes connectés peuvent les créer et les modifier. La suppression est réservée aux modérateurs.
+
+Pour une nouvelle installation, exécuter `install.sql` puis `admin.sql`. La catégorie est déjà intégrée aux deux scripts.
+
 ## GoonMaster
 
 Exécuter `boosters.sql` pour installer ou mettre à jour toutes les fonctions GoonMaster. Les anciens correctifs isolés ne sont plus nécessaires. La publication de la vitrine utilise le profil public de `profiles-plus.sql`. Les vitrines restent privées tant que le profil public est désactivé.
@@ -60,3 +70,8 @@ Pour une base existante avec install.sql, appliquer profiles-plus.sql et admin.s
 - La table gx_inbox conserve les compteurs des contributions, les dates de détection et les 50 dernières notifications avec leur état de lecture. La synchronisation intervient au chargement des données communautaires et au marquage comme lu. La reprise vidéo et l’historique restent locaux.
 
 Pour vérifier le déploiement, ouvrir un lien en navigation privée, révoquer le partage, puis recharger le lien. Vérifier également la lecture des notifications sur deux appareils avec le même compte.
+### Booster Prisme
+
+Sur une base existante, exécuter `premium.sql` après `actrices.sql` et `open-ten.sql`. Les installations neuves via `install.sql` incluent déjà Prisme. Vérifier ensuite avec `verify.sql`.
+
+Prisme coûte 30 éclats par ouverture et utilise les mêmes garanties que le classique. Les taux de base par carte sont de 25 %, 22 %, 20 %, 18 %, 12 % et 3 % de commune à mythique. L’image facultative se place dans `public/booster-prisme.png`.

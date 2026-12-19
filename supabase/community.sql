@@ -45,7 +45,7 @@ declare
   category text := split_part(p_key, ':', 1);
   found_item boolean;
 begin
-  if auth.uid() is null or category is null or category not in ('artists','manhwas','doujinshis','cosplayeuses') then
+  if auth.uid() is null or category is null or category not in ('artists','manhwas','doujinshis','cosplayeuses','actrices') then
     raise exception 'Invalid item';
   end if;
   execute format('select exists(select 1 from public.%I t where coalesce(to_jsonb(t)->>''id'', t.name::text) = $1)', category)

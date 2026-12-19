@@ -3,6 +3,9 @@
 with modules(script,tables,fonctions) as (
   values
   ('library.sql','user_libraries',''),
+  ('actrices.sql','actrices',''),
+  ('open-five.sql','','gx_open_five()'),
+  ('open-ten.sql','','gx_open_ten() gx_spend_booster()'),
   ('videos.sql','videos video_watchlist',''),
   ('profiles-plus.sql','gx_profile_options','gx_public_profile(text) gx_save_options(boolean,text[])'),
   ('social.sql','gx_following gx_inbox gx_shares','gx_shared(uuid)'),
@@ -22,11 +25,30 @@ with modules(script,tables,fonctions) as (
   from (values ('Holo 8 %','random() < 0.08'),('Garanties 50 et 150','then 49 else 149'),
     ('Cartes classées uniquement','eligible e join public.gx_rarities')) v(label,fragment)
   union all
+  select 'premium.sql','Prisme 30 éclats',position('when ''premium30'' then 30' in pg_get_functiondef(to_regprocedure('public.gx_open_pack(text,text)'))) > 0
+  union all
+  select 'premium.sql','Taux Prisme',position('array[25,22,20,18,12,3]' in pg_get_functiondef(to_regprocedure('public.gx_open_pack(text,text)'))) > 0
+  union all
+  select 'actrices.sql','Actrices dans les boosters',position('public.actrices' in pg_get_functiondef(to_regprocedure('public.gx_open_pack(text,text)'))) > 0
+  union all
+  select 'open-ten.sql','Recharge 8 minutes',position('''refill'',480' in pg_get_functiondef(to_regprocedure('public.gx_pack_state(boolean)'))) > 0
+  union all
+  select 'open-ten.sql','Déclencheur de recharge',exists(
+    select 1 from pg_trigger where tgrelid=to_regclass('public.gx_pack_history')
+    and tgname='gx_spend_booster' and tgenabled in ('O','A'))
+  union all
+  select script,t||'.'||col,exists(
+    select 1 from pg_attribute where attrelid=to_regclass('public.'||t) and attname=col and not attisdropped)
+  from (values ('porndex.sql','videos','catalog'),('open-ten.sql','gx_pack_wallet','full_at')) v(script,t,col)
+  union all
+  select 'porndex.sql',idx,to_regclass('public.'||idx) is not null
+  from unnest(array['videos_catalog_url_unique','videos_catalog_newest']) x(idx)
+  union all
   select case when t='profiles' then 'fapometer.sql' else 'admin.sql' end,
     'Déclencheur sur '||t,exists(select 1 from pg_trigger where tgrelid=to_regclass('public.'||t)
       and tgname=case when t='profiles' then 'check_fap_cooldown' else 'gx_activity_log' end
       and tgenabled in ('O','A'))
-  from unnest(array['profiles','artists','manhwas','doujinshis','cosplayeuses','videos','gx_reports']) x(t)
+  from unnest(array['profiles','artists','manhwas','doujinshis','cosplayeuses','actrices','videos','gx_reports']) x(t)
 )
 select script,coalesce(string_agg(objet,', ' order by objet) filter(where ok is not true),'OK') as a_verifier
 from checks group by script order by script;

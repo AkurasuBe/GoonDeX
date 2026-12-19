@@ -5,7 +5,7 @@ let focus;
  * Lightbox globale (une seule instance pour les 4 catégories).
  * Supporte la navigation dans la galerie (boutons + flèches clavier + Échap).
  */
-import { watchImage, resetImageFallback } from '../utils/imageFallback.js';
+import { watchImage } from '../utils/imageFallback.js';
 
 let modal;
 let img;
@@ -20,7 +20,6 @@ function isOpen() {
 }
 
 function update() {
-  resetImageFallback(img);
   img.src = urls[current] || '';
   const multi = urls.length > 1;
   counter.textContent = multi ? `${current + 1} / ${urls.length}` : '';

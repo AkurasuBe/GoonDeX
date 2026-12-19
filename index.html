@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>GOON-DEX · Répertoire Collector des Artistes, Manhwas, Doujinshis &amp; Cosplayeuses</title>
-    <meta name="description" content="Galerie privée et collaborative : artistes, manhwas, doujinshis et cosplayeuses, réunis dans une édition collector.">
+    <title>GOON-DEX · Artistes, Manhwas, Doujinshis, Cosplayeuses &amp; Actrices</title>
+    <meta name="description" content="Galerie privée et collaborative réunissant artistes, manhwas, doujinshis, cosplayeuses et actrices.">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,48 +30,72 @@
 
         <div class="mx-4 h-px shrink-0 bg-line"></div>
 
-        <nav class="flex-1 overflow-y-auto px-3 py-3">
+        <nav class="gx-navigation flex-1 overflow-y-auto px-3 py-3" aria-label="Navigation principale">
             <button type="button" data-page="home" data-nav="home" class="gx-nav-item" title="Accueil">
                 <span class="shrink-0" data-icon="home" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Accueil</span>
             </button>
             <button type="button" class="gx-nav-item" data-page="discover" data-nav="discover" title="Découverte">
                 <span class="shrink-0" data-icon="compass"></span><span class="gx-hide-collapsed">Découverte</span>
             </button>
-            <button type="button" class="gx-nav-item" data-page="quiz" data-nav="quiz" title="Devine l’artiste">
-                <span class="shrink-0" data-icon="quiz"></span><span class="gx-hide-collapsed">Devine l’artiste</span>
-            </button>
-            <button type="button" class="gx-nav-item" data-page="trends" data-nav="trends" title="Tendances">
-                <span class="shrink-0" data-icon="sparkles"></span><span class="gx-hide-collapsed">Tendances</span>
-            </button>
-            <button type="button" class="gx-nav-item" data-page="favorites" data-nav="favorites" title="Favoris">
-                <span class="shrink-0" data-icon="heart"></span><span class="gx-hide-collapsed">Favoris</span>
-            </button>
-            <div class="mx-2 my-2 border-t border-line"></div>
-            <details class="gx-nav-group" name="gx-sidebar-sections" open>
-                <summary title="Catalogue" aria-label="Catalogue" class="gx-nav-item cursor-pointer">
-                    <span class="shrink-0" data-icon="layers"></span><span class="gx-hide-collapsed">Catalogue</span>
+            <details class="gx-nav-group" name="gx-sidebar-sections">
+                <summary title="Explorer" aria-label="Explorer" class="gx-nav-item cursor-pointer">
+                    <span class="shrink-0" data-icon="sparkles"></span><span class="gx-hide-collapsed">Explorer</span>
                     <span class="gx-hide-collapsed ml-auto" data-icon="chevronRight"></span>
                 </summary>
-                <div><button type="button" data-page="artists-search" data-nav="artists-search" class="gx-nav-item" title="Artistes">
-                <span class="shrink-0" data-icon="palette" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Artistes</span>
-            </button>
-            <button type="button" data-page="manhwas-search" data-nav="manhwas-search" class="gx-nav-item" title="Manhwas">
-                <span class="shrink-0" data-icon="book" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Manhwas</span>
-            </button>
-            <button type="button" data-page="doujinshis-search" data-nav="doujinshis-search" class="gx-nav-item" title="Doujinshis">
-                <span class="shrink-0" data-icon="sparkles" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Doujinshis</span>
-            </button>
-            <button type="button" data-page="cosplayeuses-search" data-nav="cosplayeuses-search" class="gx-nav-item" title="Cosplayeuses">
-                <span class="shrink-0" data-icon="crown" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Cosplayeuses</span>
-            </button>
-            <button type="button" class="gx-nav-item" data-page="videos" data-nav="videos" title="Vidéos">
-                <span class="shrink-0" data-icon="play"></span><span class="gx-hide-collapsed">Vidéos</span>
-            </button></div>
+                <div>
+                    <button type="button" class="gx-nav-item" data-page="trends" data-nav="trends" title="Tendances">
+                        <span class="shrink-0" data-icon="trend"></span><span class="gx-hide-collapsed">Tendances</span>
+                    </button>
+                    <button type="button" class="gx-nav-item" data-page="quiz" data-nav="quiz" title="Devine l’artiste">
+                        <span class="shrink-0" data-icon="quiz"></span><span class="gx-hide-collapsed">Devine l’artiste</span>
+                    </button>
+                </div>
+            </details>
+            <div class="gx-nav-label">Répertoire</div>
+            <details class="gx-nav-group" name="gx-sidebar-sections">
+                <summary title="Catalogue GoonDeX" aria-label="Catalogue GoonDeX" class="gx-nav-item cursor-pointer">
+                    <span class="shrink-0" data-icon="layers"></span><span class="gx-hide-collapsed">Catalogue GoonDeX</span>
+                    <span class="gx-hide-collapsed ml-auto" data-icon="chevronRight"></span>
+                </summary>
+                <div>
+                    <button type="button" data-page="artists-search" data-nav="artists-search" class="gx-nav-item" title="Artistes">
+                        <span class="shrink-0" data-icon="palette" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Artistes</span>
+                    </button>
+                    <button type="button" data-page="manhwas-search" data-nav="manhwas-search" class="gx-nav-item" title="Manhwas">
+                        <span class="shrink-0" data-icon="book" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Manhwas</span>
+                    </button>
+                    <button type="button" data-page="doujinshis-search" data-nav="doujinshis-search" class="gx-nav-item" title="Doujinshis">
+                        <span class="shrink-0" data-icon="sparkles" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Doujinshis</span>
+                    </button>
+                    <button type="button" class="gx-nav-item" data-page="videos" data-nav="videos" title="Vidéos">
+                        <span class="shrink-0" data-icon="play"></span><span class="gx-hide-collapsed">Vidéos</span>
+                    </button>
+                </div>
+            </details>
+            <details class="gx-nav-group" name="gx-sidebar-sections">
+                <summary title="Catalogue PornDeX" aria-label="Catalogue PornDeX" class="gx-nav-item cursor-pointer">
+                    <span class="shrink-0" data-icon="clapper"></span><span class="gx-hide-collapsed">Catalogue PornDeX</span>
+                    <span class="gx-hide-collapsed ml-auto" data-icon="chevronRight"></span>
+                </summary>
+                <div>
+                    <button type="button" data-page="actrices-search" data-nav="actrices-search" class="gx-nav-item" title="Actrices">
+                        <span class="shrink-0" data-icon="userStar" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Actrices</span>
+                    </button>
+                    <button type="button" data-page="cosplayeuses-search" data-nav="cosplayeuses-search" class="gx-nav-item" title="Cosplayeuses">
+                        <span class="shrink-0" data-icon="crown" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Cosplayeuses</span>
+                    </button>
+                    <button type="button" class="gx-nav-item" data-page="porndex-videos" data-nav="porndex-videos" title="Vidéos PornDeX">
+                        <span class="shrink-0" data-icon="play"></span><span class="gx-hide-collapsed">Vidéos</span>
+                    </button>
+                </div>
             </details>
             <button id="gx-add-menu-toggle" type="button" data-nav="add" class="gx-nav-item" title="Ajouter un contenu" aria-haspopup="menu" aria-expanded="false">
                 <span class="shrink-0" data-icon="plus" data-icon-class="h-[18px] w-[18px]"></span><span class="gx-hide-collapsed">Ajouter</span>
             </button>
-            <div class="mx-2 my-2 border-t border-line"></div>
+            <div class="gx-nav-label">Personnel</div>
+            <button type="button" class="gx-nav-item" data-page="favorites" data-nav="favorites" title="Favoris">
+                <span class="shrink-0" data-icon="heart"></span><span class="gx-hide-collapsed">Favoris</span>
+            </button>
             <button type="button" class="gx-nav-item hidden" data-page="notifications" data-nav="notifications" title="Notifications">
                 <span class="relative shrink-0"><span data-icon="bell"></span><span data-dot hidden class="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-[#E11D48]"></span></span>
                 <span class="gx-hide-collapsed">Notifications</span>
@@ -81,22 +105,24 @@
                     <span class="shrink-0" data-icon="user"></span><span class="gx-hide-collapsed">Mon espace</span>
                     <span class="gx-hide-collapsed ml-auto" data-icon="chevronRight"></span>
                 </summary>
-                <div><button type="button" class="gx-nav-item" data-page="history" data-nav="history" title="Historique">
-                <span class="shrink-0" data-icon="clock"></span><span class="gx-hide-collapsed">Historique</span>
-            </button>
-            <button type="button" class="gx-nav-item" data-page="goonmaster" data-nav="goonmaster" title="Catalogue GoonMaster" aria-label="Catalogue GoonMaster">
-                <span class="shrink-0" data-icon="crown"></span><span class="gx-hide-collapsed">Catalogue GoonMaster</span>
-            </button>
-            <button type="button" class="gx-nav-item hidden" data-page="social" data-nav="social" title="Abonnements et partages">
-                <span class="shrink-0" data-icon="layers"></span><span class="gx-hide-collapsed">Abonnements</span>
-            </button>
-            <button type="button" class="gx-nav-item hidden" data-page="moderation" data-nav="moderation" title="Administration">
-                <span class="shrink-0" data-icon="alert"></span><span class="gx-hide-collapsed">Administration</span>
-            </button>
-            <button type="button" class="gx-nav-item" data-page="settings" data-nav="settings" title="Affichage">
-                <span class="shrink-0" data-icon="sliders"></span><span class="gx-hide-collapsed">Affichage</span>
-            </button></div>
+                <div>
+                    <button type="button" class="gx-nav-item" data-page="history" data-nav="history" title="Historique">
+                        <span class="shrink-0" data-icon="clock"></span><span class="gx-hide-collapsed">Historique</span>
+                    </button>
+                    <button type="button" class="gx-nav-item" data-page="goonmaster" data-nav="goonmaster" title="Catalogue GoonMaster" aria-label="Catalogue GoonMaster">
+                        <span class="shrink-0" data-icon="deck"></span><span class="gx-hide-collapsed">Catalogue GoonMaster</span>
+                    </button>
+                    <button type="button" class="gx-nav-item hidden" data-page="social" data-nav="social" title="Abonnements et partages">
+                        <span class="shrink-0" data-icon="people"></span><span class="gx-hide-collapsed">Abonnements</span>
+                    </button>
+                    <button type="button" class="gx-nav-item" data-page="settings" data-nav="settings" title="Affichage">
+                        <span class="shrink-0" data-icon="sliders"></span><span class="gx-hide-collapsed">Affichage</span>
+                    </button>
+                </div>
             </details>
+            <button type="button" class="gx-nav-item hidden" data-page="moderation" data-nav="moderation" title="Administration">
+                <span class="shrink-0" data-icon="shield"></span><span class="gx-hide-collapsed">Administration</span>
+            </button>
         </nav>
 
         <!-- Pied de la barre latérale : compte utilisateur + préférences -->
@@ -126,33 +152,27 @@
 
             <!-- ACCUEIL -->
             <section id="page-home" class="page">
-                <div class="relative mx-auto max-w-2xl text-center">
-                    <div aria-hidden="true" class="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/10 blur-3xl"></div>
-
-                    <div class="relative">
-                        <h1 class="relative flex justify-center">
-                            <img src="./logo-web.png" width="570" height="192" alt="GOON-DEX" decoding="async" data-no-fallback class="h-14 w-auto max-w-full object-contain sm:h-16">
+                <div class="mx-auto max-w-5xl">
+                    <div class="flex flex-col items-center gap-5">
+                        <h1 class="shrink-0">
+                            <button type="button" class="gx-home-booster select-none touch-manipulation" data-page="boosters">
+                                <span class="gx-logo-shine"><img src="./logo-web.png" width="570" height="192" alt="GoonDeX" decoding="async" data-no-fallback class="h-auto w-full object-contain"></span>
+                                <span class="gx-booster-hint"><span aria-hidden="true">↑</span> Appuie ici pour ouvrir les boosters</span>
+                            </button>
                         </h1>
-                        <p class="mt-3 text-[11px] uppercase tracking-[0.3em] text-muted">Répertoire collector</p>
-                        <p class="mx-auto mt-5 max-w-lg text-sm leading-relaxed text-muted">
-                            Le répertoire universel et collaboratif des artistes, manhwas, doujinshis et cosplayeuses — réunis dans une galerie sobre et confidentielle.
-                        </p>
+                        <div class="w-full max-w-2xl">
+                            <div class="relative">
+                                <span data-icon="search" data-icon-class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"></span>
+                                <input id="home-search-input" type="text" autocomplete="off" class="gx-input py-3.5 pl-11 pr-4" placeholder="Rechercher un titre ou un tag…">
+                            </div>
+                            <div id="home-search-results" class="mt-3 hidden"></div>
+                        </div>
                     </div>
+                    <div id="home-collections" class="mt-7 space-y-3"></div>
                 </div>
-
-                <!-- RECHERCHE GLOBALE (4 tables simultanément) -->
-                <div class="mx-auto mt-8 max-w-xl">
-                    <div class="relative">
-                        <span data-icon="search" data-icon-class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"></span>
-                        <input id="home-search-input" type="text" autocomplete="off" class="gx-input py-3.5 pl-11 pr-4" placeholder="Rechercher un titre ou un tag…">
-                    </div>
-                    <div id="home-search-results" class="mt-3 hidden"></div>
-                </div>
-
-                <div id="home-collections" class="mx-auto mt-10 grid max-w-5xl gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
 
                 <!-- DERNIERS AJOUTS -->
-                <div class="mx-auto mt-14 max-w-5xl">
+                <div class="mx-auto mt-10 max-w-5xl">
                     <div class="flex flex-wrap items-center justify-between gap-4">
                         <div>
                             <h2 class="text-base font-semibold tracking-tight text-fg">Derniers ajouts</h2>
@@ -165,13 +185,6 @@
                     <div id="home-latest" class="mt-5 gx-grid"></div>
                 </div>
 
-                <section id="home-trends" hidden class="mx-auto mt-10 max-w-5xl">
-                    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-                        <h2 class="text-base font-semibold">Tendances de la semaine</h2>
-                        <button data-page="trends" class="gx-btn gx-btn-ghost">Tous les classements</button>
-                    </div>
-                    <div class="gx-grid"></div>
-                </section>
                 <section id="home-recent" hidden class="mx-auto mt-10 max-w-5xl">
                     <div class="mb-4 flex items-center justify-between gap-2">
                         <h2 class="text-base font-semibold">Récemment consultés</h2>
@@ -179,8 +192,15 @@
                     </div>
                     <div class="gx-grid"></div>
                 </section>
+                <section id="home-trends" hidden class="mx-auto mt-10 max-w-5xl">
+                    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-base font-semibold">Tendances de la semaine</h2>
+                        <button data-page="trends" class="gx-btn gx-btn-ghost">Tous les classements</button>
+                    </div>
+                    <div class="gx-grid"></div>
+                </section>
 
-                <section class="mx-auto mt-14 max-w-5xl" aria-labelledby="leaderboard-title">
+                <section class="mx-auto mt-10 max-w-5xl" aria-labelledby="leaderboard-title">
                     <h2 id="leaderboard-title" class="text-base font-semibold tracking-tight text-fg">Classement</h2>
                     <div id="ranking-options" class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Choisir le classement"></div>
                     <p id="ranking-info" class="mt-3 text-xs text-muted">Un point Fapometer toutes les 5 minutes maximum par compte.</p>
@@ -201,7 +221,7 @@
     <div id="gx-tip" aria-hidden="true" class="pointer-events-none fixed left-[72px] z-50 hidden max-w-xs truncate rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg shadow-lift"></div>
     <button id="gx-up" type="button" aria-label="Retour en haut" class="gx-btn gx-btn-ghost fixed bottom-24 right-4 z-20 hidden h-11 w-11 !text-lg lg:bottom-6">↑</button>
     <nav class="fixed inset-x-0 bottom-0 pb-[env(safe-area-inset-bottom)] z-30 border-t border-line bg-surface/95 backdrop-blur-xl lg:hidden">
-        <div class="grid grid-cols-5">
+        <div class="grid grid-cols-6">
             <button type="button" data-page="home" data-nav="home" class="gx-tab-item">
                 <span data-icon="home" data-icon-class="h-[19px] w-[19px]"></span>
                 <span>Accueil</span>
@@ -222,11 +242,15 @@
                 <span data-icon="crown" data-icon-class="h-[19px] w-[19px]"></span>
                 <span>Cosplay</span>
             </button>
+            <button type="button" data-page="actrices-search" data-nav="actrices-search" class="gx-tab-item">
+                <span data-icon="clapper" data-icon-class="h-[19px] w-[19px]"></span>
+                <span>Actrices</span>
+            </button>
         </div>
     </nav>
 
     <!-- ===================== MENU « AJOUTER » (popover) ===================== -->
-    <div id="gx-add-menu" role="menu" aria-label="Choisir le type de contenu à ajouter" class="gx-menu fixed z-50 hidden w-56"></div>
+    <div id="gx-add-menu" role="menu" aria-label="Choisir le type de contenu à ajouter" class="gx-menu fixed z-50 hidden w-56 max-h-[85dvh] overflow-y-auto"></div>
 
     <!-- ===================== PRÉFÉRENCES (popover) ===================== -->
     <div id="gx-prefs-menu" role="menu" aria-label="Taille des aperçus" class="gx-menu fixed z-50 hidden w-44"></div>
@@ -266,7 +290,7 @@
         <!-- Le wrapper épouse exactement la taille rendue de l'image : les flèches
              et le compteur restent donc collés au visuel (portrait, paysage, carré). -->
         <div id="lightbox-inner" class="relative flex h-[90svh] w-full items-center justify-center px-12 sm:px-20">
-            <img id="lightbox-img" src="" alt="Visuel agrandi" class="block h-auto max-h-[85vh] w-auto max-w-full scale-95 rounded-xl border border-line object-contain shadow-lift transition-transform duration-200">
+            <img id="lightbox-img" fetchpriority="high" alt="Visuel agrandi" class="block h-auto max-h-[85vh] w-auto max-w-full scale-95 rounded-xl border border-line object-contain shadow-lift transition-transform duration-200">
 
             <button id="lightbox-close" type="button" aria-label="Fermer" class="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-[#070709]/80 text-muted backdrop-blur-sm transition duration-200 hover:border-accent/60 hover:text-fg">
                 <span data-icon="x" data-icon-class="h-4 w-4"></span>

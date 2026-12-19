@@ -1,7 +1,7 @@
 import { changeLibrary, library } from '../utils/library.js';
 import { recommend } from '../utils/recommendations.js';
 import { icon } from '../utils/icons.js';
-import { watchImage, resetImageFallback } from '../utils/imageFallback.js';
+import { watchImage } from '../utils/imageFallback.js';
 
 const shelf = 'À découvrir';
 const actions = {
@@ -155,6 +155,7 @@ export function initGoonSwipe({stage,back,progress,entries,open,clearFilters,isM
     if (list[1]) {
       const next = document.createElement('img');
       next.alt = '';
+      next.fetchPriority = 'low';
       next.src = list[1].entry.item.images?.[0] || list[1].entry.entity.placeholderImage;
       stack.prepend(next);
       watchImage(next);
@@ -163,7 +164,7 @@ export function initGoonSwipe({stage,back,progress,entries,open,clearFilters,isM
     card.querySelector('small').textContent = [entity.label,...item.tags.slice(0,3)].join(' · ');
     let index = 0;
     function photo() {
-      resetImageFallback(img);
+      img.fetchPriority = 'high';
       img.src = images[index];
       img.alt = item.name;
       watchImage(img);

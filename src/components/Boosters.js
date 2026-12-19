@@ -6,9 +6,13 @@ import { supabase } from '../services/supabaseClient.js';
 import { getCurrentUser, onAuthChange } from '../utils/auth.js';
 import { boosterAudio } from '../utils/boosterAudio.js';
 import { cardEntries, ranks } from '../utils/boosters.js';
-import { guestDraw, guestState } from '../utils/guestPacks.js';
+import { guestDraw, guestState, weights } from '../utils/guestPacks.js';
+
 import { loadRarities } from '../services/rarities.js';
 import { escapeHtml, formatTag } from '../utils/dom.js';
+
+const premiumCost = 30;
+const premiumRates = [25,22,20,18,12,3];
 
 export function initBoosters({ page, shelf, entities, entries, ready, open, verifyModerator }) {
   page.innerHTML = `<header><span class="bo-count"></span><h1 id="pack-title">Boosters <span>GoonMasters</span></h1>
@@ -18,6 +22,10 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
         <button data-page="home">Accueil</button>
       </div>
     </header>
+    <div class="bo-types" role="group" aria-label="Type de booster" hidden>
+      <button aria-pressed="true">Classique</button>
+      <button aria-pressed="false">Prisme · ${premiumCost} ✦</button>
+    </div>
     <div class="bo-stage">
       <button class="bo-pack" aria-label="Ouvrir le booster">
         <span class="bo-rise" aria-hidden="true"></span><span class="bo-lid"></span><span class="bo-body">
@@ -34,39 +42,50 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
     <div class="bo-progress"></div>
     <span class="bo-help">Clique, glisse ou appuie sur Espace</span>
     <div class="bo-quantity" role="group" aria-label="Nombre de boosters classiques" hidden>
-      <button aria-pressed="true">×1</button><button aria-pressed="false">×5</button>
+      <button aria-pressed="true">×1</button><button aria-pressed="false">×5</button><button aria-pressed="false">×10</button>
     </div>
     <div class="bo-actions">
       <button class="bo-skip" title="Passer à la prochaine carte épique, légendaire ou mythique">Prochaine Épique ou +</button>
       <button class="bo-action"></button>
       <button class="bo-bonus gm-credit" hidden></button>
     </div>
-    <footer>${ranks.map((r,i)=>`<span style="--ink:${colors[i]}">${r}</span>`).join('')}</footer>`;
+    <footer aria-live="polite"></footer>`;
   page.setAttribute('aria-labelledby', 'pack-title');
   const find = selector => page.querySelector(selector);
   const tagNames = item => [...new Set((item.tags || []).map(formatTag).filter(Boolean))];
   const pack = find('.bo-pack');
-  const wrapper = new Image();
-  wrapper.onload = () => {
-    pack.style.setProperty('--wrapper', `url("${wrapper.src}")`);
-    pack.style.aspectRatio = wrapper.naturalWidth + ' / ' + wrapper.naturalHeight;
+  const types = find('.bo-types');
+  let premium = false;
+  const wrapper = new Image(), prism = new Image();
+  function showWrapper() {
+    const image = premium && prism.naturalWidth ? prism : wrapper;
+    pack.classList.toggle('bo-prism-fallback', premium && image === wrapper);
+    if (!image.naturalWidth) return;
+    pack.style.setProperty('--wrapper', `url("${image.src}")`);
+    pack.style.aspectRatio = image.naturalWidth + ' / ' + image.naturalHeight;
     pack.classList.add('bo-illustrated');
-  };
+  }
+  wrapper.onload = prism.onload = showWrapper;
+  function showRates() {
+    const rates = premium ? premiumRates : weights;
+    find('footer').innerHTML = `<strong>Taux par carte · ${premium ? 'Prisme' : 'Classique'}</strong>
+      ${ranks.map((r,i)=>`<span style="--ink:${colors[i]}">${r} <b>${rates[i].toLocaleString('fr-FR')} %</b></span>`).join('')}
+      <span style="--ink:#c4b5fd">Holo <b>8 %</b></span>
+      <small>Holo indépendante de la rareté. Taux hors garanties, ajustés selon les rangs disponibles.</small>`;
+  }
   const deal = find('.bo-deal');
   const action = find('.bo-action');
   const bonus = find('.bo-bonus');
   const selector = find('.bo-quantity');
-  const [single,five] = selector.children;
+  const choices = [1,5,10].map((n,i)=>[n,selector.children[i]]);
   let quantity = 1;
   function choose(n) {
     quantity = n;
-    single.setAttribute('aria-pressed',String(n===1));
-    five.setAttribute('aria-pressed',String(n===5));
-    action.textContent = n===5 ? 'Ouvrir 5 boosters' : 'Ouvrir le booster';
+    for (const [value,button] of choices) button.setAttribute('aria-pressed',String(n===value));
+    action.textContent = n>1 ? `Ouvrir ${n} boosters` : 'Ouvrir le booster';
     pack.setAttribute('aria-label',action.textContent);
   }
-  single.onclick = () => choose(1);
-  five.onclick = () => choose(5);
+  for (const [n,button] of choices) button.onclick = () => choose(n);
   bonus.onclick = () => {
     if (confirm('Dépenser 10 éclats pour ouvrir un booster avec une carte holographique garantie ?')) draw(true);
   };
@@ -123,14 +142,13 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
       return;
     }
     remaining = state.remaining;
-    if (remaining) {
-      quota.textContent = `${remaining}/10 disponibles · 10 boosters par heure`;
-      return;
-    }
+    const label = `${remaining}/10 disponibles` + (owner ? '' : ' · Invité · collection locale');
+    quota.textContent = label + (state.refill ? ' · +1 toutes les 8 min' : '');
+    if (!state.wait) return;
     const until = Date.now() + state.wait * 1000;
     function tick() {
       const seconds = Math.max(0, Math.ceil((until-Date.now())/1000));
-      quota.textContent = 'Prochain booster dans ' + Math.floor(seconds/60) + ' min ' + String(seconds%60).padStart(2,'0') + ' s';
+      quota.textContent = label + ' · +1 dans ' + Math.floor(seconds/60) + ' min ' + String(seconds%60).padStart(2,'0') + ' s';
       if (!seconds) prepare();
     }
     timer = setInterval(tick,1000);
@@ -198,7 +216,12 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
   });
   function prepare() {
     clearReveal();
-    if (!wrapper.naturalWidth) wrapper.src = './booster.png';
+    if (!wrapper.src) wrapper.src = './booster.png';
+    if (premium && !prism.src) prism.src = './booster-prisme.png';
+    showWrapper();
+    showRates();
+    types.hidden = true;
+    page.classList.toggle('bo-prism',premium);
     clearInterval(timer);
     remaining = 0;
     pity.replaceChildren();
@@ -224,12 +247,36 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
         status.textContent = 'Quota indisponible. Mets à jour boosters.sql dans Supabase.';
         return;
       }
-      displayQuota(state);
-      if (!owner && remaining) quota.textContent += ' · Invité · collection locale';
       const size = catalog.size;
-      five.disabled = remaining < 5;
-      five.title = five.disabled ? 'Il faut 5 boosters disponibles' : 'Jusqu’à 25 cartes';
-      choose(five.disabled ? 1 : quantity);
+      types.hidden = false;
+      Array.from(types.children).forEach((button,i) => {
+        button.setAttribute('aria-pressed',String(premium === Boolean(i)));
+        button.onclick = () => {
+          if (premium === Boolean(i)) return;
+          premium = Boolean(i);
+          prepare();
+        };
+      });
+      if (premium) {
+        const credits = owner ? state.credits ?? 0 : 0;
+        displayQuota({...state,wait:0});
+        quota.textContent = owner ? `Solde · ${credits} éclats` : 'Connexion requise pour dépenser des éclats';
+        action.textContent = `Ouvrir Prisme · ${premiumCost} éclats`;
+        pack.setAttribute('aria-label',action.textContent);
+        find('.bo-body b').textContent = 'Prisme';
+        find('.bo-serial').textContent = 'GX / 5 CARTES';
+        action.disabled = pack.disabled = !size || credits < premiumCost;
+        status.textContent = !owner ? 'Les boosters classiques restent accessibles sans compte.'
+          : credits < premiumCost ? `Il manque ${premiumCost-credits} éclats. Recycle tes doublons dans le catalogue.`
+          : '5 cartes · Glisse sur le haut du sachet pour le déchirer';
+        return;
+      }
+      displayQuota(state);
+      for (const [n,button] of choices) {
+        button.disabled = remaining<n;
+        button.title = button.disabled ? `Il faut ${n} booster(s) disponibles` : `Jusqu’à ${5*n} cartes`;
+      }
+      choose(quantity>remaining ? 1 : quantity);
       selector.hidden = false;
       if (Number.isInteger(state?.credits)) {
         bonus.hidden = false;
@@ -258,7 +305,7 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
   }
   pack.onpointerdown = event => {
     const rect = pack.getBoundingClientRect();
-    if (!event.isPrimary || event.button !== 0 || event.clientY > rect.top + rect.height * .25) return;
+    if (pack.disabled || !event.isPrimary || event.button !== 0 || event.clientY > rect.top + rect.height * .25) return;
     tearStart = event.clientX;
     trackCut(event);
     pack.setPointerCapture(event.pointerId);
@@ -269,13 +316,18 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
     if (tearStart === undefined || !event.isPrimary) return;
     const distance = Math.abs(event.clientX - tearStart);
     resetCut();
-    if (distance > pack.offsetWidth * .32) draw();
+    if (distance > pack.offsetWidth * .32) {
+      pack.addEventListener('click', e => e.stopImmediatePropagation(), {once:true,capture:true,signal:AbortSignal.timeout(350)});
+      draw();
+    }
   };
   async function draw(special = false) {
     if (special ? bonus.disabled || bonus.hidden : pack.disabled) return;
-    if (!owner && special) return;
-    const count = special ? 1 : quantity;
-    if (remaining < count && !special) return;
+    if (!owner && (special || premium)) return;
+    const count = special || premium ? 1 : quantity;
+    if (remaining < count && !special && !premium) return;
+    if (premium && !confirm(`Dépenser ${premiumCost} éclats pour ouvrir un booster Prisme de 5 cartes ?`)) return;
+    types.hidden = true;
     selector.hidden = true;
     clearInterval(timer);
     bonus.hidden = true;
@@ -286,8 +338,9 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
     status.textContent = 'Préparation du tirage…';
     try {
       let state;
-      if (owner) state = count===5 ? await rpc('gx_open_five',{}) :
-        await rpc('gx_open_pack',{p_category:special?'bonus':'',p_series:''});
+      // Include the price so an older deployment cannot charge the previous rate.
+      if (owner) state = count>1 ? await rpc(count===10?'gx_open_ten':'gx_open_five',{}) :
+        await rpc('gx_open_pack',{p_category:premium?'premium'+premiumCost:special?'bonus':'',p_series:''});
       else {
         const [catalog,rarities] = await Promise.all([lookup(),loadRarities()]);
         if (id !== session || owner) return;
@@ -297,7 +350,11 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
       album.disabled = false;
       if (!state.cards?.length) {
         await prepare();
-        if (state.cards?.length === 0 && session === id + 1) {
+        if (premium && session === id+1 && state.premium_unavailable) {
+          status.textContent = 'Prisme nécessite 5 cartes classées dont une légendaire et une mythique dans le catalogue. Aucun débit.';
+        } else if (premium && session === id+1 && state.cards?.length === 0) {
+          status.textContent = 'Prisme indisponible. Vérifie premium.sql dans Supabase. Aucun débit.';
+        } else if (state.cards?.length === 0 && session === id + 1) {
           status.textContent = 'Aucune carte classée disponible. Aucun booster ni éclat consommé.';
         }
         return;
@@ -317,7 +374,7 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
       for (const animation of page.getAnimations()) {
         if (animation.effect?.getComputedTiming().endTime < Infinity) animation.finish();
       }
-      page.classList.toggle('bo-multi',count===5);
+      page.classList.toggle('bo-multi',count>1);
       page.classList.add('opening');
       quota.textContent = '';
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches ||
@@ -337,7 +394,7 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
         card.innerHTML = `<span class="bo-tilt"><span class="bo-spin">
           <span class="bo-back"><span class="bo-seal"><span class="bo-mark"></span></span><small>GOON-DEX</small></span>
           <span class="bo-face">
-            <img decoding="async" draggable="false" src="${escapeHtml(item.images?.[0] || entity.placeholderImage)}" alt="">
+            <img decoding="async" draggable="false" alt="">
             <strong>${ranks[rank]}${holo?' ✦ Holo':''}</strong><i class="bo-badge"></i>
             <span><small>${escapeHtml(theme)}</small><b>${escapeHtml(item.name)}</b></span>
           </span></span></span>`;
@@ -348,15 +405,43 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
         deal.append(card);
         return card;
       });
+      const images = nodes.map(node => node.querySelector('img'));
+      function loadCard(i, priority, lazy = false) {
+        const img = images[i];
+        if (!img) return;
+        if (priority === 'high' || !img.hasAttribute('src')) img.fetchPriority = priority;
+        if (img.hasAttribute('src')) return;
+        const {item,entity} = cards[i].entry;
+        img.loading = lazy ? 'lazy' : 'eager';
+        img.src = item.images?.[0] || entity.placeholderImage;
+      }
+      function preloadTurn(i) {
+        loadCard(i,'high');
+        if (navigator.connection?.saveData) return;
+        loadCard(i+1,'low');
+        loadCard(i+2,'low');
+      }
+      preloadTurn(0);
       if (opening) await opening;
       if (id !== session) return;
       page.classList.add('dealt');
       let index = 0, finished = false, busy = false;
+      let skippedThumbnails = Promise.resolve();
       function markSeen(i) {
         const thumb = progress.children[i];
-        if (thumb.firstChild) return;
-        thumb.append(nodes[i].querySelector('img').cloneNode());
+        if (thumb.classList.contains('visible')) return;
         thumb.classList.add('visible');
+        if (images[i].hasAttribute('src')) {
+          thumb.append(images[i].cloneNode());
+        } else if (!navigator.connection?.saveData) {
+          // A skip can span dozens of cards. Fill their small previews one at a time.
+          skippedThumbnails = skippedThumbnails.then(() => {
+            if (finished || session !== id) return;
+            loadCard(i,'low');
+            thumb.append(images[i].cloneNode());
+            return images[i].decode().catch(() => {});
+          });
+        }
       }
       function labelCard(i) {
         const {entry:{item,entity},rank} = cards[i];
@@ -366,22 +451,24 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
         clearReveal();
         finished = true;
         page.classList.add('summary');
-        const ordered = nodes.slice().sort((a,b) => cards[nodes.indexOf(b)].rank - cards[nodes.indexOf(a)].rank);
-        if (count===5) deal.replaceChildren(...ordered);
+        const ordered = nodes.map((_,i) => i).sort((a,b) => cards[b].rank - cards[a].rank);
+        if (count>1) deal.replaceChildren(...ordered.map(i => nodes[i]));
         const middle = Math.floor(nodes.length / 2);
-        page.style.setProperty('--glow', ordered[0].style.getPropertyValue('--ink'));
-        ordered.forEach((card, i) => {
+        page.style.setProperty('--glow', nodes[ordered[0]].style.getPropertyValue('--ink'));
+        ordered.forEach((cardIndex, i) => {
+          const card = nodes[cardIndex];
+          loadCard(cardIndex, i < 5 ? 'high' : 'auto', i >= 5);
           const pos = middle + (i % 2 ? -1 : 1) * Math.ceil(i / 2);
           const x = pos - (nodes.length - 1) / 2;
           card.hidden = false;
-          labelCard(nodes.indexOf(card));
+          labelCard(cardIndex);
           card.classList.add('shown');
           card.style.cssText += `;--x:${x};--y:${Math.abs(x)};z-index:${10-i};animation-delay:${i*75}ms`;
-          const {entity,item,original} = cards[nodes.indexOf(card)].entry;
+          const {entity,item,original} = cards[cardIndex].entry;
           card.onclick = () => { open(entity,original || item); };
           card.onpointerdown = card.onpointerup = null;
         });
-        status.textContent = (count===5 ? '5 boosters · '+nodes.length+' cartes · ' : '') + 'Sélectionne une carte pour voir sa fiche';
+        status.textContent = (count>1 ? count+' boosters · '+nodes.length+' cartes · ' : '') + 'Sélectionne une carte pour voir sa fiche';
         action.textContent = 'Nouveau booster';
         action.onclick = prepare;
         action.focus({preventScroll:true});
@@ -406,6 +493,7 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
         else advance();
       }
       function show() {
+        if (index) preloadTurn(index);
         const card = nodes[index];
         const help = find('.bo-help');
         help.textContent = '';
@@ -526,8 +614,8 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
     } catch (error) {
       if (id !== session) return;
       await prepare();
-      if (session === id+1) status.textContent = count===5 && error.code==='PGRST202'
-        ? 'Ouverture ×5 indisponible. Installe open-five.sql dans Supabase.'
+      if (session === id+1) status.textContent = count>1 && error.code==='PGRST202'
+        ? `Ouverture ×${count} indisponible. Installe ${count===10?'open-ten':'open-five'}.sql dans Supabase.`
         : 'Tirage non confirmé. Vérifie ta collection avant de réessayer.';
     }
   }

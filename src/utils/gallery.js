@@ -20,7 +20,7 @@ export function galleryImage(frame, urls, initial, changed) {
   let image = frame.querySelector('[data-zoom]');
   const neighbors = new Map();
   function preload() {
-    if (navigator.connection?.saveData) return;
+    if (navigator.connection?.saveData || !frame.isConnected || frame.closest('.page.hidden')) return;
     const wanted = new Set([(index + 1) % urls.length, (index + urls.length - 1) % urls.length]);
     for (const i of neighbors.keys()) if (!wanted.has(i)) neighbors.delete(i);
     for (const i of wanted) {
@@ -32,11 +32,13 @@ export function galleryImage(frame, urls, initial, changed) {
       neighbors.set(i, neighbor);
     }
   }
-  preload();
+  if (image.complete) requestAnimationFrame(preload);
+  else image.addEventListener('load', preload, {once:true});
   return (delta, target) => {
     const version = ++request;
     index = target ?? (index + delta + urls.length) % urls.length;
     const next = neighbors.get(index) || new Image();
+    next.decoding = 'async';
     neighbors.delete(index);
     next.fetchPriority = 'high';
     next.alt = image.alt;

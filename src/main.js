@@ -9,9 +9,19 @@ import { initShelves } from './components/Library.js';
 import { initDiscovery } from './components/Discovery.js';
 let shelves;
 let community;
-let videos;
+const videoPages = new Map();
 import './style.css';
 import { ENTITIES } from './config/entities.js';
+const catalogs = [
+  {label:'Catalogue', keys:['artists','manhwas','doujinshis'], route:'videos', people:['artists']},
+  {label:'PornDeX', keys:['actrices','cosplayeuses'], route:'porndex-videos', people:['actrices','cosplayeuses']}
+];
+for (const group of catalogs) {
+  group.items = group.keys.map(key=>ENTITIES.find(e=>e.key===key));
+  group.items.push({key:group.route,video:true,icon:'play',tagline:group.label,
+    label:group.route==='videos'?'Vidéos':'Vidéos PornDeX',placeholderImage:'./favicon-web.png'});
+}
+const catalogItems = catalogs.flatMap(group=>group.items);
 import { entityService } from './services/supabaseClient.js';
 import { registerPage, registerLazyPage, switchPage, startRouter, goBack } from './utils/router.js';
 import { hydrateIcons } from './utils/icons.js';
@@ -131,7 +141,7 @@ function initAddMenu() {
   const menu = document.getElementById('gx-add-menu');
   if (!toggle || !menu) return;
 
-  const choices = [...ENTITIES, { key: 'videos', label: 'Vidéos', icon: 'play', tagline: 'Lien personnel' }];
+  const choices = catalogItems;
   menu.innerHTML = choices.map(
     (entity) => `
       <button type="button" role="menuitem" data-page="${entity.key}-add" class="gx-menu-item group">
@@ -373,7 +383,7 @@ function wireNavigation() {
     }
 
     const pageBtn = target.closest('[data-page]');
-    if (pageBtn?.dataset.page === 'videos-add') switchPage('videos', 'add');
+    if (pageBtn?.dataset.page.endsWith('videos-add')) switchPage(pageBtn.dataset.page.slice(0,-4), 'add');
     else if (pageBtn) switchPage(pageBtn.dataset.page);
   });
 }
@@ -404,7 +414,7 @@ function loadEntity(entity, force = false) {
       store[key] = (data || []).map(item => ({ ...item, tags: normalizeTags(item.tags) }));
       loadedAt.set(key, Date.now());
       page.setError(null);
-      if (key === 'artists') videos.refreshArtists();
+      for (const group of catalogs) if (group.people.includes(key)) videoPages.get(group.route).refreshArtists();
       searches.forEach(search => search.refresh());
     } catch (error) {
       if (pending.get(key) !== task) return;
@@ -533,7 +543,8 @@ function buildEntity(entity) {
         recordVisit(keyFor(entity, item));
         shelves.decorate(view.section, entity, item);
         community.decorate(view.section, entity, item);
-        if (entity.key === 'artists') showArtistVideos(item);
+        const group = catalogs.find(g=>g.people.includes(entity.key));
+        if (group) showArtistVideos(item,entity.key,group.route);
       } else {
         const item = store[entity.key][index];
         editTargets[entity.key] = item;
@@ -562,11 +573,11 @@ function buildEntity(entity) {
 
 }
 
-function showArtistVideos(artist) {
-  const section = document.querySelector('#page-artists-detail:not(.hidden)');
+function showArtistVideos(artist,key,route) {
+  const section = document.querySelector('#page-'+key+'-detail:not(.hidden)');
   if (!section) return;
   section.querySelector('[data-artist-videos]')?.remove();
-  const related = store.videos.filter(video => searchText(video.tags[0].trim()) === searchText(artist.name.trim()));
+  const related = store[route].filter(video => searchText(video.tags[0].trim()) === searchText(artist.name.trim()));
   if (!related.length) return;
   const panel = document.createElement('div');
   panel.className = 'gx-panel space-y-3 p-4';
@@ -576,7 +587,7 @@ function showArtistVideos(artist) {
     const button = document.createElement('button');
     button.className = 'gx-btn gx-btn-ghost w-full !justify-start break-all text-left';
     button.textContent = '▷ ' + video.name;
-    button.onclick = () => switchPage('videos', video.id);
+    button.onclick = () => switchPage(route, video.id);
     panel.append(button);
   }
   section.querySelector('aside').append(panel);
@@ -585,9 +596,9 @@ function showArtistVideos(artist) {
 /** Recherche globale : header (toutes pages) + accueil. */
 function initGlobalSearch() {
   const options = {
-    entities: [...ENTITIES, { key:'videos', label:'Vidéos', icon:'play', placeholderImage:'./favicon-web.png' }],
+    entities: catalogItems,
     getItems: (key) => store[key] || [],
-    onOpenItem: (entity,item) => entity.key === 'videos' ? switchPage('videos', item.id) : openEntityItem(entity,item),
+    onOpenItem: (entity,item) => entity.video ? switchPage(entity.key, item.id) : openEntityItem(entity,item),
   };
 
   searches.push(createGlobalSearch({
@@ -664,17 +675,23 @@ function init() {
   authModal = initAuthModal();
   initAccount();
   initLibrary();
-  store.videos = [];
-  videos = initVideos(done => authModal.open('signin', done), () => store.artists || [], catalog => {
-    store.videos = catalog;
-    searches.forEach(search => search.refresh());
-    if (history.state?.pageId === 'artists-detail') {
-      const artist = store.artists.find(item => String(item.id ?? item.name) === history.state.item);
-      if (artist) showArtistVideos(artist);
-    }
-  });
+  for (const {route,people} of catalogs) {
+    store[route] = [];
+    const profiles = () => people.flatMap(key=>(store[key] || []).map(({id,name})=>({id,name,key})));
+    videoPages.set(route,initVideos(done=>authModal.open('signin',done),profiles,catalog=>{
+      store[route] = catalog;
+      searches.forEach(search=>search.refresh());
+      dashboard?.renderCounters();
+      const key = people.find(k=>history.state?.pageId===k+'-detail');
+      if (key) {
+        const artist = store[key].find(item=>String(item.id ?? item.name)===history.state.item);
+        if (artist) showArtistVideos(artist,key,route);
+      }
+    },route));
+  }
   const authReady = initAuth();
   dashboard = createHomeDashboard({
+    catalogs,
     entities: ENTITIES,
     getItems: (key) => store[key] || [],
     onOpenItem: openEntityItem,
@@ -720,8 +737,8 @@ function init() {
   });
   ENTITIES.forEach(entity => loadEntity(entity));
   startRouter();
-  if (history.state.pageId !== 'videos') authReady.then(() => {
-    if (history.state.pageId !== 'videos') videos.load();
+  for (const [route,view] of videoPages) if (history.state.pageId!==route) authReady.then(()=>{
+    if (history.state.pageId!==route) view.load();
   });
 }
 

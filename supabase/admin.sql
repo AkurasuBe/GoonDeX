@@ -44,7 +44,7 @@ revoke execute on function public.gx_log_activity() from public,anon,authenticat
 do $$
 declare category text;
 begin
-  foreach category in array array['artists','manhwas','doujinshis','cosplayeuses','videos','gx_reports'] loop
+  foreach category in array array['artists','manhwas','doujinshis','cosplayeuses','actrices','videos','gx_reports'] loop
     execute format('drop trigger if exists gx_activity_log on public.%I',category);
     execute format('create trigger gx_activity_log after insert or update or delete on public.%I
       for each row execute function public.gx_log_activity()',category);
@@ -62,7 +62,7 @@ begin
   if not exists (select 1 from public.gx_moderators where user_id = auth.uid()) then
     raise exception 'Moderator required' using errcode = '42501';
   end if;
-  if p_category is null or p_category not in ('artists','manhwas','doujinshis','cosplayeuses') then
+  if p_category is null or p_category not in ('artists','manhwas','doujinshis','cosplayeuses','actrices') then
     raise exception 'Invalid category';
   end if;
   execute format('delete from public.%I as t where t.name = $1 and (to_jsonb(t)->>''id'') is not distinct from $2',p_category)

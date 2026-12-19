@@ -49,7 +49,7 @@ export function createGlobalSearch({ input, resultsEl, entities, getItems, onOpe
 
     const found = [];
     for (const entity of entities) {
-      const video = entity.key === 'videos';
+      const video = entity.video;
       if (!video && found.length >= MAX_RESULTS) continue;
       for (const item of getItems(entity.key)) {
         if (!matches(item, query)) continue;
@@ -80,7 +80,7 @@ export function createGlobalSearch({ input, resultsEl, entities, getItems, onOpe
             ({ entity, item }, i) => `
           <button type="button" id="${resultsEl.id}-${i}" data-result="${i}" class="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors duration-200 hover:bg-accent/10">
             <span class="h-11 w-8 shrink-0 overflow-hidden rounded-md border border-line bg-night">
-              <img src="${escapeHtml((item.images && item.images[0]) || entity.placeholderImage)}" alt="" class="h-full w-full object-cover">
+              <img loading="lazy" src="${escapeHtml((item.images && item.images[0]) || entity.placeholderImage)}" alt="" class="h-full w-full object-cover">
             </span>
             <span class="min-w-0 flex-1">
               <span class="block truncate text-[13px] font-medium text-fg">${escapeHtml(item.name)}</span>
@@ -95,7 +95,7 @@ export function createGlobalSearch({ input, resultsEl, entities, getItems, onOpe
           .join('')}
       </div>`;
 
-    resultsEl.querySelectorAll('img').forEach((img) => watchImage(img));
+    resultsEl.querySelectorAll('img').forEach((img,i) => watchImage(img, items[i].item.images));
     resultsEl.querySelectorAll('[data-result]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const entry = items[Number(btn.dataset.result)];

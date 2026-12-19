@@ -15,7 +15,11 @@ create table if not exists public.videos (
   rating smallint check (rating between 1 and 5),
   description text not null default ''
 );
-create unique index if not exists videos_url_unique on public.videos (md5(url));
+alter table public.videos add column if not exists catalog text not null default 'goondex'
+  check (catalog in ('goondex','porndex'));
+create unique index if not exists videos_catalog_url_unique on public.videos (catalog,md5(url));
+drop index if exists public.videos_url_unique;
+create index if not exists videos_catalog_newest on public.videos (catalog,created_at desc,id desc);
 create index if not exists videos_newest on public.videos (created_at desc, id desc);
 
 create table if not exists public.video_watchlist (
@@ -29,7 +33,7 @@ alter table public.videos enable row level security;
 alter table public.video_watchlist enable row level security;
 revoke all on public.videos, public.video_watchlist from public, anon, authenticated;
 grant select on public.videos to anon, authenticated;
-grant insert (title,url,poster,preview,artist,tags,duration,rating,description),
+grant insert (catalog,title,url,poster,preview,artist,tags,duration,rating,description),
       update (title,url,poster,preview,artist,tags,duration,rating,description),
       delete on public.videos to authenticated;
 grant select, insert(video_id), delete on public.video_watchlist to authenticated;

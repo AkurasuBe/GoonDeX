@@ -1,11 +1,6 @@
-import { registerPage, switchPage } from '../utils/router.js';
+import { registerPage } from '../utils/router.js';
 
 export function initBoosterRoutes(options) {
-  const logo = document.querySelector('#page-home h1 img');
-  const trigger = document.createElement('button');
-  trigger.className = 'select-none touch-manipulation';
-  logo.replaceWith(trigger);
-  trigger.append(logo);
   const page = document.createElement('section');
   page.id = 'page-boosters';
   page.className = 'page hidden booth';
@@ -14,8 +9,6 @@ export function initBoosterRoutes(options) {
   shelf.id = 'page-goonmaster';
   shelf.className = 'page hidden mx-auto w-full max-w-[1216px]';
   document.getElementById('app-main').append(shelf);
-  trigger.setAttribute('aria-label', 'Ouvrir les boosters GoonMaster');
-  trigger.onclick = () => switchPage('boosters');
 
   let views, request = 0;
   for (const [id, root] of [['boosters', page], ['goonmaster', shelf]]) {
