@@ -14,15 +14,8 @@ export function initBoosterRoutes(options) {
   shelf.id = 'page-goonmaster';
   shelf.className = 'page hidden mx-auto w-full max-w-[1216px]';
   document.getElementById('app-main').append(shelf);
-  let clicks = 0, reset;
-  trigger.onclick = () => {
-    clearTimeout(reset);
-    reset = setTimeout(() => { clicks = 0; }, 900);
-    if (++clicks === 5) {
-      clicks = 0;
-      switchPage('boosters');
-    }
-  };
+  trigger.setAttribute('aria-label', 'Ouvrir les boosters GoonMaster');
+  trigger.onclick = () => switchPage('boosters');
 
   let views, request = 0;
   for (const [id, root] of [['boosters', page], ['goonmaster', shelf]]) {
