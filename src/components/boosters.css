@@ -157,6 +157,10 @@ html:has(#page-boosters:not(.hidden)) {scrollbar-gutter:stable}
 .booth p {font-size:14px;color:#cecade;margin:10px 0;overflow-wrap:anywhere}
 .bo-action {padding:13px 30px;border-radius:14px;background:linear-gradient(125deg,#f43f5e,#be123c);box-shadow:0 6px 24px #e11d4833;color:white;font-weight:800}
 .bo-actions {display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
+.bo-quantity:not([hidden]) {display:flex;border:1px solid #ffffff20;background:#101014;border-radius:22px;padding:3px;margin-bottom:12px}
+.bo-quantity button {min-width:56px;padding:6px 12px;border-radius:20px;font-size:14px;font-weight:750;color:#c2c2cf}
+.bo-quantity button[aria-pressed=true] {color:white;background:linear-gradient(125deg,#f43f5e,#be123c)}
+.bo-quantity button:disabled {opacity:.4;cursor:not-allowed}
 .bo-skip {display:none;border:1px solid #c084fc88;background:#140e20;color:#e9d5ff;padding:11px 16px;border-radius:14px;font-size:14px;font-weight:650}
 .dealt:not(.summary) .bo-skip:enabled {display:block}
 .bo-skip:hover {background:#32204b}
@@ -254,6 +258,13 @@ html:has(#page-boosters:not(.hidden)) {scrollbar-gutter:stable}
 .summary .bo-face strong {font-size:clamp(9px,1vw,13px)}
 .summary .bo-count {visibility:hidden}
 .summary .bo-help {display:none}
+.bo-multi.dealt:not(.summary) .bo-progress {width:min(100%,740px);gap:3px;flex-wrap:nowrap}
+.bo-multi .bo-progress span {min-width:0;flex:1;height:auto;aspect-ratio:5/7}
+.bo-multi.summary .bo-stage {height:auto;padding:16px 0}
+.bo-multi.summary .bo-deal {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;max-width:980px}
+.bo-multi.summary .bo-card {position:relative;width:100%;max-width:none;transform:none;animation:bo-enter .28s backwards;animation-delay:0s!important}
+@media(max-width:740px){.bo-multi.summary .bo-deal {grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}}
+@media(max-width:480px){.bo-multi.summary .bo-deal {grid-template-columns:repeat(2,minmax(0,1fr))}}
 @keyframes bo-fan {from{opacity:0;transform:scale(.6) translateY(20%)}}
 @media(max-width:720px){
   .summary .bo-stage {height:auto;padding:16px 0}

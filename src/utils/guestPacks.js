@@ -17,10 +17,7 @@ export function guestState() {
   };
 }
 
-export function guestDraw(catalog, ranks) {
-  function draw() {
-    const state = guestState();
-    if (!state.remaining) return state;
+function drawOne(state, catalog, ranks) {
     const pool = weights.map(()=>[]);
     for (const [key,rank] of ranks) if (catalog.has(key) && pool[rank]) pool[rank].push(key);
     const cards = [];
@@ -42,7 +39,21 @@ export function guestDraw(catalog, ranks) {
     }
     if (cards.length) {
       const pity = [49,149].map((limit,i)=>cards.some(c=>c.rank===i+4) ? 0 : Math.min(limit,state.pity[i]+1));
-      const saved = {recent:[...state.recent,Date.now()],album:state.album,pity};
+      state.pity = pity;
+      state.recent.push(Date.now());
+    }
+    return cards;
+}
+
+export function guestDraw(catalog, ranks, quantity = 1) {
+  function draw() {
+    const state = guestState();
+    if (![1,5].includes(quantity) || state.remaining < quantity) return state;
+    const cards = [];
+    for (let i=0;i<quantity;i++) cards.push(...drawOne(state,catalog,ranks));
+    if (cards.length) {
+      const {recent,album,pity} = state;
+      const saved = {recent,album,pity};
       try { localStorage.setItem(storageKey,JSON.stringify(saved)); memory = null; }
       catch { memory = saved; }
     }

@@ -33,6 +33,9 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
     <p role="status"></p>
     <div class="bo-progress"></div>
     <span class="bo-help">Clique, glisse ou appuie sur Espace</span>
+    <div class="bo-quantity" role="group" aria-label="Nombre de boosters classiques" hidden>
+      <button aria-pressed="true">×1</button><button aria-pressed="false">×5</button>
+    </div>
     <div class="bo-actions">
       <button class="bo-skip" title="Passer à la prochaine carte épique, légendaire ou mythique">Prochaine Épique ou +</button>
       <button class="bo-action"></button>
@@ -52,6 +55,18 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
   const deal = find('.bo-deal');
   const action = find('.bo-action');
   const bonus = find('.bo-bonus');
+  const selector = find('.bo-quantity');
+  const [single,five] = selector.children;
+  let quantity = 1;
+  function choose(n) {
+    quantity = n;
+    single.setAttribute('aria-pressed',String(n===1));
+    five.setAttribute('aria-pressed',String(n===5));
+    action.textContent = n===5 ? 'Ouvrir 5 boosters' : 'Ouvrir le booster';
+    pack.setAttribute('aria-label',action.textContent);
+  }
+  single.onclick = () => choose(1);
+  five.onclick = () => choose(5);
   bonus.onclick = () => {
     if (confirm('Dépenser 10 éclats pour ouvrir un booster avec une carte holographique garantie ?')) draw(true);
   };
@@ -194,7 +209,8 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
     page.onkeydown = null;
     find('.bo-progress').replaceChildren();
     find('.bo-count').textContent = '';
-    page.classList.remove('opening','dealt','summary');
+    page.classList.remove('opening','dealt','summary','bo-multi');
+    selector.hidden = true;
     deal.replaceChildren();
     pack.disabled = action.disabled = true;
     action.textContent = 'Ouvrir le booster';
@@ -211,6 +227,10 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
       displayQuota(state);
       if (!owner && remaining) quota.textContent += ' · Invité · collection locale';
       const size = catalog.size;
+      five.disabled = remaining < 5;
+      five.title = five.disabled ? 'Il faut 5 boosters disponibles' : 'Jusqu’à 25 cartes';
+      choose(five.disabled ? 1 : quantity);
+      selector.hidden = false;
       if (Number.isInteger(state?.credits)) {
         bonus.hidden = false;
         bonus.disabled = !size || state.credits < 10;
@@ -254,7 +274,9 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
   async function draw(special = false) {
     if (special ? bonus.disabled || bonus.hidden : pack.disabled) return;
     if (!owner && special) return;
-    if (!remaining && !special) return;
+    const count = special ? 1 : quantity;
+    if (remaining < count && !special) return;
+    selector.hidden = true;
     clearInterval(timer);
     bonus.hidden = true;
     audio.unlock();
@@ -264,11 +286,12 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
     status.textContent = 'Préparation du tirage…';
     try {
       let state;
-      if (owner) state = await rpc('gx_open_pack',{p_category:special?'bonus':'',p_series:''});
+      if (owner) state = count===5 ? await rpc('gx_open_five',{}) :
+        await rpc('gx_open_pack',{p_category:special?'bonus':'',p_series:''});
       else {
         const [catalog,rarities] = await Promise.all([lookup(),loadRarities()]);
         if (id !== session || owner) return;
-        state = await guestDraw(catalog,rarities);
+        state = await guestDraw(catalog,rarities,count);
       }
       if (id !== session) return;
       album.disabled = false;
@@ -294,6 +317,7 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
       for (const animation of page.getAnimations()) {
         if (animation.effect?.getComputedTiming().endTime < Infinity) animation.finish();
       }
+      page.classList.toggle('bo-multi',count===5);
       page.classList.add('opening');
       quota.textContent = '';
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches ||
@@ -343,6 +367,7 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
         finished = true;
         page.classList.add('summary');
         const ordered = nodes.slice().sort((a,b) => cards[nodes.indexOf(b)].rank - cards[nodes.indexOf(a)].rank);
+        if (count===5) deal.replaceChildren(...ordered);
         const middle = Math.floor(nodes.length / 2);
         page.style.setProperty('--glow', ordered[0].style.getPropertyValue('--ink'));
         ordered.forEach((card, i) => {
@@ -356,7 +381,7 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
           card.onclick = () => { open(entity,original || item); };
           card.onpointerdown = card.onpointerup = null;
         });
-        status.textContent = 'Sélectionne une carte pour voir sa fiche';
+        status.textContent = (count===5 ? '5 boosters · '+nodes.length+' cartes · ' : '') + 'Sélectionne une carte pour voir sa fiche';
         action.textContent = 'Nouveau booster';
         action.onclick = prepare;
         action.focus({preventScroll:true});
@@ -498,13 +523,12 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, veri
         next();
       };
       show();
-    } catch {
+    } catch (error) {
       if (id !== session) return;
-      page.classList.remove('opening','dealt');
-      album.disabled = false;
-      action.disabled = pack.disabled = !remaining;
-      if (special) bonus.hidden = false;
-      status.textContent = 'Tirage indisponible. Vérifie la connexion et réessaie.';
+      await prepare();
+      if (session === id+1) status.textContent = count===5 && error.code==='PGRST202'
+        ? 'Ouverture ×5 indisponible. Installe open-five.sql dans Supabase.'
+        : 'Tirage non confirmé. Vérifie ta collection avant de réessayer.';
     }
   }
   return { boosters: prepare, goonmaster: showAlbum };
