@@ -6,9 +6,11 @@ import { supabase } from '../services/supabaseClient.js';
 import { getCurrentUser, onAuthChange } from '../utils/auth.js';
 import { boosterAudio } from '../utils/boosterAudio.js';
 import { cardEntries, ranks } from '../utils/boosters.js';
+import { guestDraw, guestState } from '../utils/guestPacks.js';
+import { loadRarities } from '../services/rarities.js';
 import { escapeHtml, formatTag } from '../utils/dom.js';
 
-export function initBoosters({ page, shelf, entities, entries, ready, open, login, verifyModerator }) {
+export function initBoosters({ page, shelf, entities, entries, ready, open, verifyModerator }) {
   page.innerHTML = `<header><span class="bo-count"></span><h1 id="pack-title">Boosters <span>GoonMasters</span></h1>
       <div class="bo-tools">
         <button class="bo-album">Catalogue GoonMaster</button>
@@ -129,12 +131,7 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
     try {
       await ready();
       if (token !== albumRequest) return;
-      if (!owner) {
-        shelf.innerHTML = '<h1 class="text-2xl font-bold">Catalogue GoonMaster</h1><button class="gx-btn gx-btn-primary mt-4">Se connecter pour voir ma collection</button>';
-        shelf.querySelector('button').onclick = login;
-        return;
-      }
-      const [state, catalog] = await Promise.all([packState(true),lookup()]);
+      const [state, catalog] = await Promise.all([owner ? packState(true) : guestState(),lookup()]);
       if (token !== albumRequest) return;
       async function changeAlbum(method, params) {
         if (token !== albumRequest) return;
@@ -162,7 +159,9 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
       if (!controls.pin) {
         const notice = document.createElement('p');
         notice.className = 'text-sm text-muted';
-        notice.textContent = 'Vitrine indisponible. La mise à jour des boosters sur Supabase est nécessaire.';
+        notice.textContent = owner ? 'Vitrine indisponible. La mise à jour des boosters sur Supabase est nécessaire.' :
+          state.temporary ? 'Collection invité temporaire · stockage indisponible.' :
+          'Collection invité · enregistrée dans ce navigateur uniquement, séparée de ton compte.';
         shelf.querySelector('.gm-toolbar').after(notice);
       }
     } catch {
@@ -203,17 +202,14 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
     action.onclick = pack.onclick = () => draw();
     status.textContent = 'Chargement…';
     const token = session;
-    return Promise.all([ready().then(lookup), owner ? rpc('gx_pack_state',{p_album:false}) : null]).then(([catalog,state]) => {
+    return Promise.all([ready().then(lookup), owner ? rpc('gx_pack_state',{p_album:false}) : guestState()]).then(([catalog,state]) => {
       if (session !== token) return;
       if (state && !Number.isInteger(state.remaining)) {
         status.textContent = 'Quota indisponible. Mets à jour boosters.sql dans Supabase.';
         return;
       }
-      if (state) displayQuota(state);
-      else {
-        action.textContent = 'Se connecter';
-        quota.textContent = 'Compte requis · 10 boosters par heure';
-      }
+      displayQuota(state);
+      if (!owner && remaining) quota.textContent += ' · Invité · collection locale';
       const size = catalog.size;
       if (Number.isInteger(state?.credits)) {
         bonus.hidden = false;
@@ -222,8 +218,8 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
       }
       find('.bo-body b').textContent = 'Toutes catégories';
       find('.bo-serial').textContent = 'GX / ' + Math.min(5,size) + (size > 1 ? ' CARTES' : ' CARTE');
-      action.disabled = pack.disabled = !size || (!!owner && !remaining);
-      status.textContent = !size ? 'Aucune fiche disponible' : action.disabled || !owner ? '' : 'Glisse sur le haut du sachet pour le déchirer';
+      action.disabled = pack.disabled = !size || !remaining;
+      status.textContent = !size ? 'Aucune fiche disponible' : action.disabled ? '' : 'Glisse sur le haut du sachet pour le déchirer';
     }).catch(() => {
       if (session === token) status.textContent = 'Boosters indisponibles. Vérifie la connexion et l’installation de boosters.sql.';
     });
@@ -257,7 +253,7 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
   };
   async function draw(special = false) {
     if (special ? bonus.disabled || bonus.hidden : pack.disabled) return;
-    if (!owner) { login(); return; }
+    if (!owner && special) return;
     if (!remaining && !special) return;
     clearInterval(timer);
     bonus.hidden = true;
@@ -267,7 +263,13 @@ export function initBoosters({ page, shelf, entities, entries, ready, open, logi
     pack.disabled = action.disabled = true;
     status.textContent = 'Préparation du tirage…';
     try {
-      const state = await rpc('gx_open_pack',{p_category:special?'bonus':'',p_series:''});
+      let state;
+      if (owner) state = await rpc('gx_open_pack',{p_category:special?'bonus':'',p_series:''});
+      else {
+        const [catalog,rarities] = await Promise.all([lookup(),loadRarities()]);
+        if (id !== session || owner) return;
+        state = await guestDraw(catalog,rarities);
+      }
       if (id !== session) return;
       album.disabled = false;
       if (!state.cards?.length) {
