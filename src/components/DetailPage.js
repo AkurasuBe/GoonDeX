@@ -1,3 +1,4 @@
+import { setPreview } from '../utils/preview.js';
 import { escapeHtml, formatTag, normalizeTags } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { starsHtml } from '../utils/stars.js';
@@ -202,7 +203,7 @@ export function createDetailPage({ entity, getItems, onEdit, onDelete }) {
         for (const {target, isIntersecting} of records) {
           if (!isIntersecting || !target.isConnected) continue;
           observer.unobserve(target);
-          target.src = target.dataset.src;
+          setPreview(target, target.dataset.src, '64px');
           delete target.dataset.src;
         }
       }, {root:thumbs[0].parentElement, rootMargin:'0px 96px'});

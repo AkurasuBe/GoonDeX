@@ -1,3 +1,4 @@
+import { previewAttrs } from '../utils/preview.js';
 import { escapeHtml, searchText } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { watchImage } from '../utils/imageFallback.js';
@@ -80,7 +81,7 @@ export function createGlobalSearch({ input, resultsEl, entities, getItems, onOpe
             ({ entity, item }, i) => `
           <button type="button" id="${resultsEl.id}-${i}" data-result="${i}" class="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors duration-200 hover:bg-accent/10">
             <span class="h-11 w-8 shrink-0 overflow-hidden rounded-md border border-line bg-night">
-              <img loading="lazy" src="${escapeHtml((item.images && item.images[0]) || entity.placeholderImage)}" alt="" class="h-full w-full object-cover">
+              <img loading="lazy" ${previewAttrs((item.images && item.images[0]) || entity.placeholderImage, '32px')} alt="" class="h-full w-full object-cover">
             </span>
             <span class="min-w-0 flex-1">
               <span class="block truncate text-[13px] font-medium text-fg">${escapeHtml(item.name)}</span>

@@ -1,3 +1,4 @@
+import { setPreview } from '../utils/preview.js';
 import { supabase } from '../services/supabaseClient.js';
 import { loadRarities } from '../services/rarities.js';
 import { cardEntries, ranks } from '../utils/boosters.js';
@@ -117,7 +118,7 @@ export async function showCardRanking(panel, entries, open) {
         if (filter.value==='selected') render();
         else updateSelection();
       };
-      tile.querySelector('img').src = c.item.images?.[0] || c.entity.placeholderImage;
+      setPreview(tile.querySelector('img'), c.item.images?.[0] || c.entity.placeholderImage, '180px');
       const link = tile.querySelector('button');
       link.textContent = c.item.name;
       link.title = 'Ouvrir la fiche de '+c.item.name;

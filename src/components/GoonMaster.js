@@ -1,3 +1,4 @@
+import { previewAttrs } from '../utils/preview.js';
 import { escapeHtml, formatTag } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { ranks } from '../utils/boosters.js';
@@ -139,7 +140,7 @@ export function renderAlbum(root, album, all, entities, colors, visit, {clearAlb
     tile.title = [c.name,ranks[c.rank],...(c.holo ? ['Holographique'] : []),c.label,...c.tags].join(' · ');
     const src = c.entry && (c.entry.item.images?.[0] || c.entry.entity.placeholderImage);
     tile.innerHTML = `<span class="gm-art tier-${c.rank}">
-      ${src?`<img loading="lazy" decoding="async" alt="" src="${escapeHtml(src)}">`:''}
+      ${src?`<img loading="lazy" decoding="async" alt="" ${previewAttrs(src)}>`:''}
       <b>${escapeHtml(c.name)}</b><i title="${ranks[c.rank]}">${initials[c.rank]}</i>
       <small>${escapeHtml(c.entry?.number ? 'Image ' + c.entry.number + '/' + c.entry.total : c.tags[0] || c.label)}</small>
       <code>${ids.has(c.key)?'#'+String(ids.get(c.key)).padStart(4,'0'):''}</code>
@@ -245,7 +246,7 @@ export function renderAlbum(root, album, all, entities, colors, visit, {clearAlb
       details.className = 'gm-series' + (done ? ' complete' : '');
       const cover = a.images.find(e => matches.has(e.key));
       details.innerHTML = `<summary>
-        ${cover ? `<img alt="" loading="lazy" decoding="async" src="${escapeHtml(cover.item.images[0])}">` : '<span>?</span>'}
+        ${cover ? `<img alt="" loading="lazy" decoding="async" ${previewAttrs(cover.item.images[0])}>` : '<span>?</span>'}
         <div><b>${escapeHtml(a.name)}</b>
         <progress value="${a.count}" max="${total}" aria-label="Progression"></progress></div>
         <small>${done ? '✦ Complet · ' : ''}${a.count}/${total}</small></summary>`;

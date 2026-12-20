@@ -1,3 +1,4 @@
+import { previewAttrs } from '../utils/preview.js';
 import { canonicalUrl } from '../utils/duplicates.js';
 import { createCinema, previewScrub, durationGroup, thumbnail } from './VideoPlayer.js';
 import { library } from '../utils/library.js';
@@ -326,7 +327,7 @@ export function initVideos(login, artists, onCatalog, route = 'videos') {
       card.className = 'gx-panel min-w-0 overflow-hidden transition-colors hover:border-accent/60';
       card.innerHTML = `
         <a data-reveal class="relative block aspect-video overflow-hidden bg-night" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir la vidéo dans un nouvel onglet">
-          ${poster ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" class="h-full w-full object-cover" alt="" src="${escapeHtml(poster)}">` : ''}
+          ${poster ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" class="h-full w-full object-cover" alt="" ${previewAttrs(poster, '360px')}>` : ''}
           <span class="absolute inset-0 grid place-items-center text-fg">${icon('play', 'h-12 w-12 rounded-full bg-night/80 p-3')}</span>
           <span data-seen class="absolute left-2 top-2 rounded bg-night/90 px-2 py-1 text-xs text-accent-hover" ${seen.has(item.id) ? '' : 'hidden'}>Consultée</span>
           ${item.duration ? `<span class="absolute bottom-2 right-2 rounded bg-night/90 px-2 py-1 text-xs">${escapeHtml(item.duration)}</span>` : ''}

@@ -1,3 +1,5 @@
+import { observeGridImage } from './preview.js';
+
 const FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" viewBox="0 0 400 500">
   <rect width="400" height="500" fill="#0E0E12"/>
   <rect x="12" y="12" width="376" height="476" rx="16" fill="none" stroke="#E11D48" stroke-opacity="0.25" stroke-width="2" stroke-dasharray="9 7"/>
@@ -21,6 +23,13 @@ function handleFailure(img) {
   if (img.hasAttribute('data-no-fallback') || !img.complete || img.naturalWidth) return;
   const src = img.getAttribute('src');
   if (!src || src === FALLBACK_IMAGE) return;
+  // Une miniature absente ne signifie pas que la fiche est cassée.
+  if (img.hasAttribute('data-preview')) {
+    img.removeAttribute('data-preview');
+    img.removeAttribute('sizes');
+    img.removeAttribute('srcset');
+    return;
+  }
   const source = img.currentSrc || img.src;
   if (source && !source.startsWith('data:')) {
     document.dispatchEvent(new CustomEvent('gx:image-error', { detail: source }));
@@ -48,6 +57,7 @@ function onImageError(event) {
 export function watchImage(img, urls) {
   if (!img || img.hasAttribute('data-no-fallback')) return img;
   img.decoding = 'async';
+  observeGridImage(img);
   if (Array.isArray(urls) && urls.length > 1) covers.set(img, {urls,index:0});
   // Gallery images can finish before insertion into the document.
   if (!img.isConnected && !watched.has(img)) {

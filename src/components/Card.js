@@ -1,3 +1,4 @@
+import { gridAttrs } from '../utils/preview.js';
 import { favoriteButton, keyFor } from '../utils/library.js';
 import { escapeHtml, formatTag, normalizeTags } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
@@ -32,7 +33,7 @@ export function createCard(entity, item, index, onOpen, preview = false) {
     <div class="relative overflow-hidden rounded-xl border border-line bg-surface transition-all duration-200 group-hover:-translate-y-1 group-hover:border-accent/60 group-hover:bg-accent/5 group-hover:shadow-lift">
       <div class="relative aspect-[5/7] overflow-hidden bg-night">
         <img
-          src="${escapeHtml(cover)}"
+          ${gridAttrs(cover)}
           alt="${escapeHtml(item.name)}"
           loading="lazy"
           class="h-full w-full object-cover opacity-90 transition-all duration-200 group-hover:scale-105 group-hover:opacity-100"
